@@ -12,6 +12,10 @@ class Fixture extends Model
     {
         return [
             'match_date' => 'datetime',
+            'home_score' => 'integer',
+            'away_score' => 'integer',
+            'round' => 'integer',
+            'bracket_slot' => 'integer',
         ];
     }
 
@@ -38,5 +42,46 @@ class Fixture extends Model
     public function submittedByTeam()
     {
         return $this->belongsTo(Team::class, 'submitted_by_team_id');
+    }
+
+    // Knockout: team that advances (set explicitly when the score is level)
+    public function winnerTeam()
+    {
+        return $this->belongsTo(Team::class, 'winner_team_id');
+    }
+
+    public function goals()
+    {
+        return $this->hasMany(FixtureGoal::class);
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === 'completed';
+    }
+
+    public function involves(int $teamId): bool
+    {
+        return $this->home_team_id === $teamId || $this->away_team_id === $teamId;
+    }
+
+    /**
+     * Winner of a completed match (null for a draw without a designated winner).
+     */
+    public function winnerId(): ?int
+    {
+        if (! $this->isCompleted()) {
+            return null;
+        }
+
+        if ($this->home_score > $this->away_score) {
+            return $this->home_team_id;
+        }
+
+        if ($this->away_score > $this->home_score) {
+            return $this->away_team_id;
+        }
+
+        return $this->winner_team_id;
     }
 }

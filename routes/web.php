@@ -17,7 +17,11 @@ Route::get('/home', [HomeController::class, 'index'])
     ->middleware('auth')
     ->name('home');
 
+use App\Http\Controllers\CreateLeagueController;
 use App\Http\Controllers\CreateTeamController;
+use App\Http\Controllers\LeagueController;
+use App\Http\Controllers\LeagueFixtureController;
+use App\Http\Controllers\MyLeagueController;
 use App\Http\Controllers\MyTeamController;
 
 Route::middleware('auth')->group(function () {
@@ -52,12 +56,51 @@ Route::middleware('auth')->group(function () {
     Route::post('/fixtures/{fixture}/score',[MyTeamController::class, 'submitScore'])->name('fixtures.score.submit');
     Route::patch('/fixtures/{fixture}/confirm', [MyTeamController::class, 'confirmScore'])->name('fixtures.score.confirm');
     Route::patch('/fixtures/{fixture}/dispute', [MyTeamController::class, 'disputeScore'])->name('fixtures.score.dispute');
+
+    // ---------------------------------------------------------------- Leagues
+    // My Leagues + Browse Leagues + Create League
+    Route::get('/leagues', [LeagueController::class, 'index'])->name('leagues.index');
+    Route::get('/leagues/create', [CreateLeagueController::class, 'create'])->name('leagues.create');
+    Route::post('/leagues', [CreateLeagueController::class, 'store'])->name('leagues.store');
+
+    // Private join code (rate limited against brute-force guessing)
+    Route::post('/leagues/join', [LeagueController::class, 'joinByCode'])
+        ->middleware('throttle:league-code')
+        ->name('leagues.join-code');
+
+    Route::whereNumber(['league', 'team', 'fixture'])->group(function () {
+        // Public / participant league page + team actions
+        Route::get('/leagues/{league}', [LeagueController::class, 'show'])->name('leagues.show');
+        Route::post('/leagues/{league}/request', [LeagueController::class, 'requestToJoin'])->name('leagues.request');
+        Route::delete('/leagues/{league}/withdraw', [LeagueController::class, 'withdraw'])->name('leagues.withdraw');
+
+        // League Admin console
+        Route::get('/leagues/{league}/manage', [MyLeagueController::class, 'manage'])->name('leagues.manage');
+        Route::put('/leagues/{league}', [MyLeagueController::class, 'update'])->name('leagues.update');
+        Route::delete('/leagues/{league}', [MyLeagueController::class, 'destroy'])->name('leagues.destroy');
+        Route::post('/leagues/{league}/regenerate-code', [MyLeagueController::class, 'regenerateCode'])->name('leagues.code.regenerate');
+        Route::patch('/leagues/{league}/teams/{team}/approve', [MyLeagueController::class, 'approve'])->name('leagues.teams.approve');
+        Route::patch('/leagues/{league}/teams/{team}/reject', [MyLeagueController::class, 'reject'])->name('leagues.teams.reject');
+        Route::delete('/leagues/{league}/teams/{team}', [MyLeagueController::class, 'removeTeam'])->name('leagues.teams.remove');
+
+        // Fixtures & results (fixture must belong to the league in the URL)
+        Route::scopeBindings()->group(function () {
+            Route::get('/leagues/{league}/fixtures', [LeagueFixtureController::class, 'index'])->name('leagues.fixtures.index');
+            Route::post('/leagues/{league}/fixtures/generate', [LeagueFixtureController::class, 'generate'])->name('leagues.fixtures.generate');
+            Route::delete('/leagues/{league}/fixtures/reset', [LeagueFixtureController::class, 'reset'])->name('leagues.fixtures.reset');
+            Route::post('/leagues/{league}/fixtures', [LeagueFixtureController::class, 'store'])->name('leagues.fixtures.store');
+            Route::put('/leagues/{league}/fixtures/{fixture}', [LeagueFixtureController::class, 'update'])->name('leagues.fixtures.update');
+            Route::delete('/leagues/{league}/fixtures/{fixture}', [LeagueFixtureController::class, 'destroy'])->name('leagues.fixtures.destroy');
+            Route::get('/leagues/{league}/fixtures/{fixture}/result', [LeagueFixtureController::class, 'editResult'])->name('leagues.fixtures.result');
+            Route::put('/leagues/{league}/fixtures/{fixture}/result', [LeagueFixtureController::class, 'saveResult'])->name('leagues.fixtures.result.save');
+            Route::delete('/leagues/{league}/fixtures/{fixture}/result', [LeagueFixtureController::class, 'clearResult'])->name('leagues.fixtures.result.clear');
+        });
+    });
 });
 
 Route::middleware('auth')->group(function () {
     Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::get('/teams', [MyTeamController::class, 'index'])->name('teams.index');
-    Route::get('/leagues', [LeagueController::class, 'index'])->name('leagues.index');
     Route::get('/referees', [RefereeController::class, 'index'])->name('referees.index');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 });
