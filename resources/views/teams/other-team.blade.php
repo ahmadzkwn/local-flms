@@ -121,6 +121,31 @@
     width: 100%;
   }
 
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-row form {
+    flex: 1;
+  }
+
+  .btn-danger {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .proposal-box {
+    background: #f0f7ec;
+    border: 1px solid #c6e0b8;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #111827;
+    line-height: 1.6;
+  }
+
   @media (max-width: 820px) {
     .grid-two {
       grid-template-columns: 1fr;
@@ -161,7 +186,7 @@
       <div>
         <h1 style="font-size: 22px; font-weight: 700; color: #111827;">{{ $team->name }}</h1>
         <p style="font-size: 13.5px; color: #6b7280;">
-          {{ $team->skill_tier }} • {{ $team->district }}, {{ $team->state }}
+          {{ $team->district }}, {{ $team->state }}
           @if($team->kit_colors) • Kit: {{ $team->kit_colors }} @endif
         </p>
         <div class="social-links">
@@ -219,26 +244,69 @@
       </div>
     </div>
 
-    <!-- Right: Log Agreed Friendly & Join Squad -->
+    <!-- Right: Propose Friendly & Join Squad -->
     <div style="display: flex; flex-direction: column; gap: 20px;">
       @if($myTeam && $myTeam->id !== $team->id && $myTeam->manager_id === Auth::id())
         <div class="panel">
-          <h2>Schedule Agreed Friendly</h2>
-          <p style="font-size: 12.5px; color: #6b7280; margin-bottom: 12px;">
-            Already confirmed date and venue via WhatsApp or Telegram? Add the fixture here so both managers can verify the final score after full time.
-          </p>
-          <form method="POST" action="{{ route('friendlies.schedule') }}">
-            @csrf
-            <input type="hidden" name="opponent_team_id" value="{{ $team->id }}">
+          @if($pendingProposal && $pendingProposal->home_team_id === $myTeam->id)
+            <!-- State A: We already proposed, waiting for them -->
+            <h2>Fixture Proposal Sent</h2>
+            <div class="proposal-box">
+              <strong>{{ $pendingProposal->match_date->format('D, d M Y • g:i A') }}</strong><br>
+              {{ $pendingProposal->venue }}
+            </div>
+            <p style="font-size: 12.5px; color: #6b7280; margin-bottom: 12px;">
+              Waiting for {{ $team->name }} to accept. Once accepted, it will appear in Upcoming Fixtures for both teams.
+            </p>
+            <form method="POST" action="{{ route('friendlies.cancel', $pendingProposal) }}">
+              @csrf
+              @method('DELETE')
+              <button type="submit" class="btn-primary btn-danger">Cancel Proposal</button>
+            </form>
 
-            <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px;">Match Date & Time</label>
-            <input type="datetime-local" name="match_date" class="input-field" required>
+          @elseif($pendingProposal)
+            <!-- State B: They proposed to us, we can respond here too -->
+            <h2>{{ $team->name }} Wants to Play You</h2>
+            <div class="proposal-box">
+              <strong>{{ $pendingProposal->match_date->format('D, d M Y • g:i A') }}</strong><br>
+              {{ $pendingProposal->venue }}
+            </div>
+            <div class="btn-row">
+              @unless($pendingProposal->match_date->isPast())
+                <form method="POST" action="{{ route('friendlies.accept', $pendingProposal) }}">
+                  @csrf
+                  @method('PATCH')
+                  <button type="submit" class="btn-primary">Accept</button>
+                </form>
+              @endunless
+              <form method="POST" action="{{ route('friendlies.decline', $pendingProposal) }}">
+                @csrf
+                @method('PATCH')
+                <button type="submit" class="btn-primary btn-danger">Decline</button>
+              </form>
+            </div>
 
-            <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px;">Venue / Padang</label>
-            <input type="text" name="venue" class="input-field" placeholder="e.g. Padang Astaka Gombak">
+          @else
+            <!-- State C: No pending proposal, show the proposal form -->
+            <h2>Propose a Friendly</h2>
+            <p style="font-size: 12.5px; color: #6b7280; margin-bottom: 12px;">
+              Suggest a match date, time and venue. {{ $team->name }}'s manager will need to accept the proposal before it is added to Upcoming Fixtures.
+            </p>
+            <form method="POST" action="{{ route('friendlies.propose') }}">
+              @csrf
+              <input type="hidden" name="opponent_team_id" value="{{ $team->id }}">
 
-            <button type="submit" class="btn-primary">Add to Upcoming Fixtures</button>
-          </form>
+              <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px;">Match Date & Time</label>
+              <input type="datetime-local" name="match_date" class="input-field" value="{{ old('match_date') }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+              @error('match_date') <p style="font-size: 12px; color: #991b1b; margin: -6px 0 10px;">{{ $message }}</p> @enderror
+
+              <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px;">Venue / Padang</label>
+              <input type="text" name="venue" class="input-field" value="{{ old('venue') }}" placeholder="e.g. Padang Astaka Gombak">
+              @error('venue') <p style="font-size: 12px; color: #991b1b; margin: -6px 0 10px;">{{ $message }}</p> @enderror
+
+              <button type="submit" class="btn-primary">Send Fixture Proposal</button>
+            </form>
+          @endif
         </div>
       @endif
 

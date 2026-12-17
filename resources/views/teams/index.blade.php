@@ -243,17 +243,6 @@
     padding: 0;
   }
 
-  .tier-select {
-    border: 1px solid #d1d5db;
-    border-radius: 9999px;
-    padding: 7px 14px;
-    font-family: inherit;
-    font-size: 13px;
-    color: #374151;
-    background: #ffffff;
-    outline: none;
-  }
-
   .other-teams-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -316,27 +305,37 @@
     gap: 8px;
   }
 
-  .schedule-bar {
-    background: #f0f7ec;
-    border: 1px solid #c6e0b8;
-    border-radius: 10px;
-    padding: 14px;
-    margin-bottom: 16px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+  .btn-find-team {
+    display: inline-flex;
     align-items: center;
+    gap: 6px;
+    background-color: #2e6417;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 18px 8px 12px;
+    border-radius: 9999px;
+    text-decoration: none;
+    margin-bottom: 14px;
+    transition: background-color 0.2s;
   }
 
-  .schedule-bar select,
-  .schedule-bar input {
-    padding: 8px 11px;
-    border: 1px solid #d1d5db;
-    border-radius: 7px;
-    font-family: inherit;
-    font-size: 13px;
-    background: #ffffff;
+  .btn-find-team:hover {
+    background-color: #234d11;
   }
+
+  .btn-find-team .material-icons {
+    font-size: 18px;
+  }
+
+  .status-tag {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .status-tag.pending { color: #d97706; }
+  .status-tag.expired { color: #991b1b; }
 
   .fixture-row {
     border: 1px solid #e5e7eb;
@@ -398,6 +397,10 @@
     cursor: pointer;
   }
 
+  .btn-red:hover {
+    background: #fecaca;
+  }
+
   .score-pill {
     font-size: 15px;
     font-weight: 700;
@@ -418,6 +421,7 @@
 @section('content')
 @php
   $activeTab = request('tab', 'teams');
+  $friendlyActionCount = $incomingProposals->count() + $incomingVerifications->count();
 @endphp
 
 <div class="teams-wrapper">
@@ -437,14 +441,14 @@
     </a>
     <a href="{{ route('teams.index', ['tab' => 'friendlies']) }}" class="sub-tab {{ $activeTab === 'friendlies' ? 'active' : '' }}">
       Friendly Matches
-      @if($incomingVerifications->count() > 0)
-        <span class="tab-badge">{{ $incomingVerifications->count() }}</span>
+      @if($friendlyActionCount > 0)
+        <span class="tab-badge">{{ $friendlyActionCount }}</span>
       @endif
     </a>
   </nav>
 
   @if($activeTab === 'friendlies')
-    <!-- TAB 2: FRIENDLY MATCHES (1. Results, 2. Upcoming Fixtures, 3. Score Verification) -->
+    <!-- TAB 2: FRIENDLY MATCHES (1. Results, 2. Fixture Proposals, 3. Upcoming Fixtures, 4. Score Verification) -->
     @if(!$myTeam)
       <div class="friendly-card" style="text-align: center; padding: 36px;">
         <p style="font-size: 14px; color: #6b7280; margin-bottom: 14px;">Create or join a team first to manage friendly fixtures and score verifications.</p>
@@ -474,23 +478,95 @@
           @endforelse
         </section>
 
-        <!-- Section 2: Upcoming Fixtures -->
+        <!-- Section 2: Fixture Proposals (Incoming & Outgoing, works like a friend request) -->
         <section class="friendly-card">
-          <h2><span class="material-icons">event</span> 2. Upcoming Fixtures</h2>
+          <h2><span class="material-icons">mail</span> 2. Fixture Proposals</h2>
 
-          @if($isManager && $opponentsList->isNotEmpty())
-            <form method="POST" action="{{ route('friendlies.schedule') }}" class="schedule-bar">
-              @csrf
-              <select name="opponent_team_id" required>
-                <option value="">Select Opponent Team...</option>
-                @foreach($opponentsList as $opp)
-                  <option value="{{ $opp->id }}">{{ $opp->name }} ({{ $opp->district }})</option>
-                @endforeach
-              </select>
-              <input type="datetime-local" name="match_date" required>
-              <input type="text" name="venue" placeholder="Venue / Padang (Optional)" style="flex: 1; min-width: 170px;">
-              <button type="submit" class="btn-green">+ Add Agreed Fixture</button>
-            </form>
+          <div class="verification-grid">
+            <!-- Incoming Proposals -->
+            <div class="verify-subbox">
+              <h3>Incoming (Awaiting Your Response)</h3>
+              @forelse($incomingProposals as $proposal)
+                <div class="fixture-row" style="background: #ffffff;">
+                  <div>
+                    <strong style="font-size: 14px;">
+                      <a href="{{ route('teams.show', $proposal->homeTeam) }}" style="color: inherit; text-decoration: none;">{{ $proposal->homeTeam->name }}</a>
+                      wants to play you
+                    </strong>
+                    <p style="font-size: 12px; color: #6b7280; margin-top: 2px;">
+                      {{ $proposal->match_date->format('D, d M Y • g:i A') }} • {{ $proposal->venue }}
+                    </p>
+                  </div>
+                  @if($isManager)
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                      @if($proposal->match_date->isPast())
+                        <span class="status-tag expired">Date passed</span>
+                      @else
+                        <form method="POST" action="{{ route('friendlies.accept', $proposal) }}">
+                          @csrf
+                          @method('PATCH')
+                          <button type="submit" class="btn-green">Accept</button>
+                        </form>
+                      @endif
+                      <form method="POST" action="{{ route('friendlies.decline', $proposal) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn-red">Decline</button>
+                      </form>
+                    </div>
+                  @else
+                    <span class="status-tag pending">Awaiting Manager</span>
+                  @endif
+                </div>
+              @empty
+                <p style="font-size: 13px; color: #6b7280;">No incoming fixture proposals.</p>
+              @endforelse
+            </div>
+
+            <!-- Outgoing Proposals -->
+            <div class="verify-subbox">
+              <h3>Outgoing (Awaiting Opponent Response)</h3>
+              @forelse($outgoingProposals as $proposal)
+                <div class="fixture-row" style="background: #ffffff;">
+                  <div>
+                    <strong style="font-size: 14px;">
+                      To <a href="{{ route('teams.show', $proposal->awayTeam) }}" style="color: inherit; text-decoration: none;">{{ $proposal->awayTeam->name }}</a>
+                    </strong>
+                    <p style="font-size: 12px; color: #6b7280; margin-top: 2px;">
+                      {{ $proposal->match_date->format('D, d M Y • g:i A') }} • {{ $proposal->venue }}
+                    </p>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    @if($proposal->match_date->isPast())
+                      <span class="status-tag expired">Date passed</span>
+                    @else
+                      <span class="status-tag pending">Pending</span>
+                    @endif
+                    @if($isManager)
+                      <form method="POST" action="{{ route('friendlies.cancel', $proposal) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn-red">Cancel</button>
+                      </form>
+                    @endif
+                  </div>
+                </div>
+              @empty
+                <p style="font-size: 13px; color: #6b7280;">No outgoing fixture proposals pending.</p>
+              @endforelse
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Upcoming Fixtures (Accepted proposals) -->
+        <section class="friendly-card">
+          <h2><span class="material-icons">event</span> 3. Upcoming Fixtures</h2>
+
+          @if($isManager)
+            <a href="{{ route('teams.index', ['tab' => 'teams']) }}#other-teams" class="btn-find-team">
+              <span class="material-icons">add</span>
+              Find Team To Play With
+            </a>
           @endif
 
           @forelse($upcomingFixtures as $fixture)
@@ -519,9 +595,9 @@
           @endforelse
         </section>
 
-        <!-- Section 3: Score Verification (Incoming & Outgoing) -->
+        <!-- Section 4: Score Verification (Incoming & Outgoing) -->
         <section class="friendly-card">
-          <h2><span class="material-icons">verified</span> 3. Score Verification</h2>
+          <h2><span class="material-icons">verified</span> 4. Score Verification</h2>
 
           <div class="verification-grid">
             <!-- Incoming -->
@@ -621,7 +697,7 @@
     @endif
 
     <!-- Other Teams Section -->
-    <h2 class="section-heading">Other Teams</h2>
+    <h2 class="section-heading" id="other-teams">Other Teams</h2>
 
     <form method="GET" action="{{ route('teams.index') }}" class="filter-bar">
       <div class="pill-search">
@@ -630,13 +706,6 @@
           <span class="material-icons" style="font-size: 20px;">search</span>
         </button>
       </div>
-
-      <select name="skill_tier" class="tier-select" onchange="this.form.submit()">
-        <option value="">All Skill Tiers</option>
-        @foreach(['Casual', 'Intermediate', 'Competitive'] as $tier)
-          <option value="{{ $tier }}" {{ request('skill_tier') === $tier ? 'selected' : '' }}>{{ $tier }}</option>
-        @endforeach
-      </select>
     </form>
 
     <div class="other-teams-grid">

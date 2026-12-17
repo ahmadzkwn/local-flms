@@ -537,7 +537,7 @@
               </div>
               <div>
                 <h3>{{ $myTeam->name }}</h3>
-                <span>{{ $myTeam->skill_tier }} • {{ $myTeam->district }}, {{ $myTeam->state }}</span>
+                <span>{{ $myTeam->district }}, {{ $myTeam->state }}</span>
               </div>
             </div>
 
@@ -655,12 +655,11 @@
               <div>
                 <h3>{{ $team->name }}</h3>
                 <p>{{ $team->district }}, {{ $team->state }}</p>
-                <div class="tag-group">
-                  <span class="tag green">{{ $team->skill_tier }}</span>
-                  @if($team->preferred_days)
-                    <span class="tag">{{ $team->preferred_days }}</span>
-                  @endif
-                </div>
+                @if($team->preferred_days)
+                  <div class="tag-group">
+                    <span class="tag green">{{ $team->preferred_days }}</span>
+                  </div>
+                @endif
               </div>
               <a href="{{ url('/teams/' . $team->id) }}" class="card-action-btn">Challenge to Friendly</a>
             </div>

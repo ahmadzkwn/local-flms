@@ -165,30 +165,19 @@
 
     <div class="form-grid">
       <div class="form-group">
-        <label for="skill_tier">Skill Tier *</label>
-        <select id="skill_tier" name="skill_tier" required>
-          @foreach(['Casual', 'Intermediate', 'Competitive'] as $tier)
-            <option value="{{ $tier }}" {{ old('skill_tier', 'Intermediate') === $tier ? 'selected' : '' }}>{{ $tier }}</option>
-          @endforeach
-        </select>
-      </div>
-
-      <div class="form-group">
         <label for="kit_colors">Kit Colors</label>
         <input type="text" id="kit_colors" name="kit_colors" value="{{ old('kit_colors') }}" placeholder="e.g. Green / White">
       </div>
-    </div>
 
-    <div class="form-grid">
       <div class="form-group">
         <label for="instagram_handle">Instagram Handle (Optional)</label>
         <input type="text" id="instagram_handle" name="instagram_handle" value="{{ old('instagram_handle', Auth::user()->instagram_handle) }}" placeholder="e.g. gombakunitedfc">
       </div>
+    </div>
 
-      <div class="form-group">
-        <label for="preferred_days">Preferred Playing Schedule</label>
-        <input type="text" id="preferred_days" name="preferred_days" value="{{ old('preferred_days') }}" placeholder="e.g. Friday & Saturday Nights">
-      </div>
+    <div class="form-group">
+      <label for="preferred_days">Preferred Playing Schedule</label>
+      <input type="text" id="preferred_days" name="preferred_days" value="{{ old('preferred_days') }}" placeholder="e.g. Friday & Saturday Nights">
     </div>
 
     <div class="form-group">

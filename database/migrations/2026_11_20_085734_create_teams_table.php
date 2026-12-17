@@ -19,7 +19,6 @@ return new class extends Migration
             $table->string('home_venue')->nullable();
             $table->string('district');
             $table->string('state');
-            $table->enum('skill_tier', ['Casual', 'Intermediate', 'Competitive'])->default('Intermediate');
             $table->string('kit_colors')->nullable();
             $table->string('whatsapp_number')->nullable();
             $table->string('instagram_handle')->nullable();
