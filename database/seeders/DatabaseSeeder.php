@@ -40,7 +40,6 @@ class DatabaseSeeder extends Seeder
                 'home_venue' => 'Padang Astaka Gombak',
                 'district' => 'Gombak',
                 'state' => 'Selangor',
-                'skill_tier' => 'Intermediate',
                 'kit_colors' => 'Green / White',
                 'open_for_friendlies' => true,
                 'preferred_days' => 'Fri & Sat Nights',

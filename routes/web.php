@@ -42,9 +42,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/teams/{team}', [MyTeamController::class, 'showOther'])->name('teams.show');
     Route::post('/teams/{team}/join', [MyTeamController::class, 'requestJoin'])->name('teams.join');
 
-    // Friendly Fixtures & Mutual Score Verification
-    Route::post('/friendlies/schedule', [MyTeamController::class, 'scheduleFriendly'])->name('friendlies.schedule');
-    Route::post('/fixtures/{fixture}/score', [MyTeamController::class, 'submitScore'])->name('fixtures.score.submit');
+    // Friendly Fixture Proposals (request -> opponent accepts/declines, like a friend request)
+    Route::post('/friendlies/propose', [MyTeamController::class, 'proposeFriendly'])->name('friendlies.propose');
+    Route::patch('/friendlies/{fixture}/accept', [MyTeamController::class, 'acceptProposal'])->name('friendlies.accept');
+    Route::patch('/friendlies/{fixture}/decline', [MyTeamController::class, 'declineProposal'])->name('friendlies.decline');
+    Route::delete('/friendlies/{fixture}/cancel', [MyTeamController::class, 'cancelProposal'])->name('friendlies.cancel');
+
+    // Mutual Score Verification
+    Route::post('/fixtures/{fixture}/score',[MyTeamController::class, 'submitScore'])->name('fixtures.score.submit');
     Route::patch('/fixtures/{fixture}/confirm', [MyTeamController::class, 'confirmScore'])->name('fixtures.score.confirm');
     Route::patch('/fixtures/{fixture}/dispute', [MyTeamController::class, 'disputeScore'])->name('fixtures.score.dispute');
 });

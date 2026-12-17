@@ -393,14 +393,6 @@
             @error('telegram_handle') <p class="error-text">{{ $message }}</p> @enderror
           </div>
           <div>
-            <label style="font-size: 12.5px; font-weight: 600;">Skill Tier</label>
-            <select name="skill_tier" class="input-sm">
-              @foreach(['Casual', 'Intermediate', 'Competitive'] as $tier)
-                <option value="{{ $tier }}" {{ $team->skill_tier === $tier ? 'selected' : '' }}>{{ $tier }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div>
             <label style="font-size: 12.5px; font-weight: 600;">Kit Colors</label>
             <input type="text" name="kit_colors" value="{{ old('kit_colors', $team->kit_colors) }}" class="input-sm">
           </div>

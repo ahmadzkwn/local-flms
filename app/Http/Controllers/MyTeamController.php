@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class MyTeamController extends Controller
@@ -38,19 +39,12 @@ class MyTeamController extends Controller
             });
         }
 
-        if ($request->filled('skill_tier')) {
-            $otherTeamsQuery->where('skill_tier', $request->skill_tier);
-        }
-
         $otherTeams = $otherTeamsQuery->latest()->get();
 
-        // All opponents list for scheduling an agreed friendly match
-        $opponentsList = $myTeam
-            ? Team::where('id', '!=', $myTeam->id)->orderBy('name')->get()
-            : collect();
-
-        // Tab 2: Friendly Matches (Results, Upcoming Fixtures, Incoming & Outgoing Verifications)
+        // Tab 2: Friendly Matches (Results, Fixture Proposals, Upcoming Fixtures, Score Verifications)
         $results = collect();
+        $incomingProposals = collect();
+        $outgoingProposals = collect();
         $upcomingFixtures = collect();
         $incomingVerifications = collect();
         $outgoingVerifications = collect();
@@ -69,20 +63,34 @@ class MyTeamController extends Controller
                 ->orderByDesc('match_date')
                 ->get();
 
-            // 2. Upcoming Fixtures (Scheduled matches awaiting play / score entry)
+            // 2A. Fixture Proposals - Incoming (Opponent proposed a friendly, waiting for our answer)
+            $incomingProposals = (clone $baseQuery)
+                ->where('status', 'requested')
+                ->where('away_team_id', $myTeam->id)
+                ->orderBy('match_date')
+                ->get();
+
+            // 2B. Fixture Proposals - Outgoing (We proposed a friendly, waiting for opponent)
+            $outgoingProposals = (clone $baseQuery)
+                ->where('status', 'requested')
+                ->where('home_team_id', $myTeam->id)
+                ->orderBy('match_date')
+                ->get();
+
+            // 3. Upcoming Fixtures (Accepted matches awaiting play / score entry)
             $upcomingFixtures = (clone $baseQuery)
                 ->where('status', 'scheduled')
                 ->orderBy('match_date')
                 ->get();
 
-            // 3A. Score Verification - Incoming (Opponent logged score, waiting for us)
+            // 4A. Score Verification - Incoming (Opponent logged score, waiting for us)
             $incomingVerifications = (clone $baseQuery)
                 ->where('status', 'pending_confirmation')
                 ->where('submitted_by_team_id', '!=', $myTeam->id)
                 ->orderByDesc('updated_at')
                 ->get();
 
-            // 3B. Score Verification - Outgoing (We logged score, waiting for opponent)
+            // 4B. Score Verification - Outgoing (We logged score, waiting for opponent)
             $outgoingVerifications = (clone $baseQuery)
                 ->where('status', 'pending_confirmation')
                 ->where('submitted_by_team_id', $myTeam->id)
@@ -94,8 +102,9 @@ class MyTeamController extends Controller
             'myTeam',
             'isManager',
             'otherTeams',
-            'opponentsList',
             'results',
+            'incomingProposals',
+            'outgoingProposals',
             'upcomingFixtures',
             'incomingVerifications',
             'outgoingVerifications'
@@ -139,7 +148,6 @@ class MyTeamController extends Controller
             'crest' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'district' => ['required', 'string', 'max:100'],
             'state' => ['required', 'string', 'max:100'],
-            'skill_tier' => ['required', 'in:Casual,Intermediate,Competitive'],
             'kit_colors' => ['nullable', 'string', 'max:100'],
             'whatsapp_number' => ['nullable', 'required_without:telegram_handle', 'string', 'max:25'],
             'telegram_handle' => ['nullable', 'required_without:whatsapp_number', 'string', 'max:60'],
@@ -162,7 +170,6 @@ class MyTeamController extends Controller
             'crest' => $team->crest,
             'district' => $validated['district'],
             'state' => $validated['state'],
-            'skill_tier' => $validated['skill_tier'],
             'kit_colors' => $validated['kit_colors'] ?? null,
             'whatsapp_number' => $validated['whatsapp_number'] ?? null,
             'telegram_handle' => $validated['telegram_handle'] ?? null,
@@ -265,12 +272,18 @@ class MyTeamController extends Controller
                 ->exists();
         }
 
+        // Pending friendly proposal between my team and this team (either direction)
+        $pendingProposal = ($myTeam && $myTeam->id !== $team->id)
+            ? $this->pendingProposalBetween($myTeam->id, $team->id)
+            : null;
+
         return view('teams.other-team', compact(
             'team',
             'myTeam',
             'approvedPlayers',
             'pastMatches',
-            'alreadyMemberOrPending'
+            'alreadyMemberOrPending',
+            'pendingProposal'
         ));
     }
 
@@ -294,30 +307,98 @@ class MyTeamController extends Controller
     }
 
     /**
-     * Schedule a friendly match directly (after coordinating via WhatsApp/Telegram).
+     * Step 1 of a Friendly: Propose a fixture to another team (works like a friend request).
+     * The fixture stays "requested" until the opponent's manager accepts it.
      */
-    public function scheduleFriendly(Request $request): RedirectResponse
+    public function proposeFriendly(Request $request): RedirectResponse
     {
         $myTeam = Auth::user()->managedTeams()->first();
         abort_unless($myTeam, 403);
 
         $validated = $request->validate([
-            'opponent_team_id' => ['required', 'exists:teams,id', 'different:' . $myTeam->id],
-            'match_date' => ['required', 'date'],
+            'opponent_team_id' => ['required', 'integer', 'exists:teams,id', Rule::notIn([$myTeam->id])],
+            'match_date' => ['required', 'date', 'after:now'],
             'venue' => ['nullable', 'string', 'max:150'],
+        ], [
+            'opponent_team_id.not_in' => 'You cannot propose a friendly against your own team.',
+            'match_date.after' => 'Please pick a match date and time in the future.',
         ]);
+
+        $opponent = Team::findOrFail($validated['opponent_team_id']);
+
+        if ($this->pendingProposalBetween($myTeam->id, $opponent->id)) {
+            return back()->with('error', 'There is already a pending fixture proposal between your team and ' . $opponent->name . '.');
+        }
 
         Fixture::create([
             'league_id' => null,
-            'home_team_id' => $myTeam->id,
-            'away_team_id' => $validated['opponent_team_id'],
+            'home_team_id' => $myTeam->id,          // Proposing team
+            'away_team_id' => $opponent->id,         // Receiving team (must accept)
             'match_date' => $validated['match_date'],
             'venue' => $validated['venue'] ?: ($myTeam->district . ', ' . $myTeam->state),
-            'status' => 'scheduled',
+            'status' => 'requested',
         ]);
 
-        return redirect()->route('teams.index', ['tab' => 'friendlies'])
-            ->with('success', 'Friendly fixture added to Upcoming Fixtures!');
+        // TODO: Notify the opponent's manager once Notifications are built.
+
+        return back()->with('success', 'Fixture proposal sent to ' . $opponent->name . '! It will appear in Upcoming Fixtures once they accept.');
+    }
+
+    /**
+     * Step 2 of a Friendly: Receiving manager accepts the proposal -> Upcoming Fixtures.
+     */
+    public function acceptProposal(Fixture $fixture): RedirectResponse
+    {
+        $myTeam = Auth::user()->managedTeams()->first();
+        abort_unless($myTeam && is_null($fixture->league_id) && $fixture->away_team_id === $myTeam->id, 403);
+
+        if ($fixture->status !== 'requested') {
+            return back()->with('error', 'This fixture proposal is no longer pending.');
+        }
+
+        if ($fixture->match_date->isPast()) {
+            return back()->with('error', 'The proposed match date has already passed. Decline it and ask the other team for a new date.');
+        }
+
+        $fixture->update(['status' => 'scheduled']);
+
+        return back()->with('success', 'Fixture accepted! vs ' . $fixture->homeTeam->name . ' added to Upcoming Fixtures.');
+    }
+
+    /**
+     * Receiving manager declines the proposal.
+     */
+    public function declineProposal(Fixture $fixture): RedirectResponse
+    {
+        $myTeam = Auth::user()->managedTeams()->first();
+        abort_unless($myTeam && is_null($fixture->league_id) && $fixture->away_team_id === $myTeam->id, 403);
+
+        if ($fixture->status !== 'requested') {
+            return back()->with('error', 'This fixture proposal is no longer pending.');
+        }
+
+        // Kept as "declined" (not deleted) so the upcoming Notifications feature can inform the proposer.
+        $fixture->update(['status' => 'declined']);
+
+        return back()->with('success', 'Fixture proposal from ' . $fixture->homeTeam->name . ' declined.');
+    }
+
+    /**
+     * Proposing manager withdraws a proposal that has not been answered yet.
+     */
+    public function cancelProposal(Fixture $fixture): RedirectResponse
+    {
+        $myTeam = Auth::user()->managedTeams()->first();
+        abort_unless($myTeam && is_null($fixture->league_id) && $fixture->home_team_id === $myTeam->id, 403);
+
+        if ($fixture->status !== 'requested') {
+            return back()->with('error', 'This fixture proposal is no longer pending.');
+        }
+
+        $opponentName = $fixture->awayTeam->name;
+        $fixture->delete();
+
+        return back()->with('success', 'Fixture proposal to ' . $opponentName . ' cancelled.');
     }
 
     /**
@@ -406,6 +487,23 @@ class MyTeamController extends Controller
 
         return redirect()->route('teams.index', ['tab' => 'friendlies'])
             ->with('success', 'Score disputed. Returned to Upcoming Fixtures for re-entry.');
+    }
+
+    /**
+     * Find a still-pending friendly proposal between two teams, in either direction.
+     */
+    private function pendingProposalBetween(int $teamId, int $otherTeamId): ?Fixture
+    {
+        return Fixture::whereNull('league_id')
+            ->where('status', 'requested')
+            ->where(function ($q) use ($teamId, $otherTeamId) {
+                $q->where(function ($pair) use ($teamId, $otherTeamId) {
+                    $pair->where('home_team_id', $teamId)->where('away_team_id', $otherTeamId);
+                })->orWhere(function ($pair) use ($teamId, $otherTeamId) {
+                    $pair->where('home_team_id', $otherTeamId)->where('away_team_id', $teamId);
+                });
+            })
+            ->first();
     }
 
     private function resolveUserTeam($user): ?Team
