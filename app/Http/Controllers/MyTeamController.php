@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Fixture;
 use App\Models\Player;
 use App\Models\Team;
+use App\Services\LeagueMembership;
+use App\Services\StandingsService;
+use App\Services\TeamRecordService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -184,7 +187,7 @@ class MyTeamController extends Controller
     /**
      * Delete Team.
      */
-    public function destroy(Team $team): RedirectResponse
+    public function destroy(Team $team, StandingsService $standings, TeamRecordService $records, LeagueMembership $membership): RedirectResponse
     {
         abort_unless($team->manager_id === Auth::id(), 403);
 
@@ -192,8 +195,25 @@ class MyTeamController extends Controller
             Storage::disk('public')->delete($team->crest);
         }
 
+        // Deleting the team cascades to its fixtures and league entries, so remember
+        // who is affected and rebuild their tables/records afterwards.
+        $leagues = $team->leagues()->get();
+        $opponentIds = Fixture::where('status', 'completed')
+            ->where(fn ($q) => $q->where('home_team_id', $team->id)->orWhere('away_team_id', $team->id))
+            ->get(['home_team_id', 'away_team_id'])
+            ->flatMap(fn ($f) => [$f->home_team_id, $f->away_team_id])
+            ->reject(fn ($id) => $id === $team->id)
+            ->unique()->all();
+
         $teamName = $team->name;
         $team->delete();
+
+        foreach ($leagues as $league) {
+            $standings->recalculate($league);
+            $standings->refreshStatus($league);
+            $membership->promoteFromQueue($league->fresh());
+        }
+        $records->recalculate(...$opponentIds);
 
         return redirect()->route('teams.index')
             ->with('success', 'Team "' . $teamName . '" has been deleted. You can create a new team anytime.');
@@ -431,7 +451,7 @@ class MyTeamController extends Controller
     /**
      * Step 2 of Mutual Verification: Opposing manager confirms score & updates W-D-L.
      */
-    public function confirmScore(Fixture $fixture): RedirectResponse
+    public function confirmScore(Fixture $fixture, TeamRecordService $records): RedirectResponse
     {
         $myTeam = Auth::user()->managedTeams()->first();
         abort_unless(
@@ -442,22 +462,11 @@ class MyTeamController extends Controller
             403
         );
 
-        DB::transaction(function () use ($fixture) {
+        DB::transaction(function () use ($fixture, $records) {
             $fixture->update(['status' => 'completed']);
 
-            $home = $fixture->homeTeam;
-            $away = $fixture->awayTeam;
-
-            if ($fixture->home_score > $fixture->away_score) {
-                $home->increment('wins');
-                $away->increment('losses');
-            } elseif ($fixture->home_score < $fixture->away_score) {
-                $away->increment('wins');
-                $home->increment('losses');
-            } else {
-                $home->increment('draws');
-                $away->increment('draws');
-            }
+            // Rebuild both teams' W-D-L from all completed matches (friendlies + leagues).
+            $records->recalculate($fixture->home_team_id, $fixture->away_team_id);
         });
 
         return redirect()->route('teams.index', ['tab' => 'friendlies'])

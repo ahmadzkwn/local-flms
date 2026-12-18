@@ -30,7 +30,7 @@ class Team extends Model
     public function leagues()
     {
         return $this->belongsToMany(League::class)
-            ->withPivot('status', 'played', 'won', 'drawn', 'lost', 'goals_for', 'goals_against', 'points')
+            ->withPivot('status', 'queue_position', 'source', 'draw_slot', 'played', 'won', 'drawn', 'lost', 'goals_for', 'goals_against', 'points')
             ->withTimestamps();
     }
 
