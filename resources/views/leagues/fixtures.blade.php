@@ -139,8 +139,12 @@
               @if($fixture->isCompleted())
                 <span class="score-pill">{{ $fixture->home_score }} - {{ $fixture->away_score }}</span>
                 <a href="{{ route('leagues.fixtures.result', [$league, $fixture]) }}" class="btn btn-light">Edit Result</a>
-              @else
+              @elseif($fixture->hasKickedOff())
                 <a href="{{ route('leagues.fixtures.result', [$league, $fixture]) }}" class="btn btn-green">Enter Result</a>
+              @else
+                <span class="btn btn-light" aria-disabled="true" title="Results can be entered after kick-off" style="opacity: 0.6; cursor: not-allowed;">
+                  <span class="material-icons">schedule</span> Result after kick-off
+                </span>
               @endif
             </div>
 

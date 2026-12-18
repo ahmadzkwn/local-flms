@@ -36,7 +36,11 @@
                   @endif
                 </div>
                 @if(!empty($isAdmin))
-                  <a href="{{ route('leagues.fixtures.result', [$league, $fixture]) }}" class="b-link">{{ $fixture->isCompleted() ? 'Edit Result' : 'Enter Result' }}</a>
+                  @if($fixture->isCompleted() || $fixture->hasKickedOff())
+                    <a href="{{ route('leagues.fixtures.result', [$league, $fixture]) }}" class="b-link">{{ $fixture->isCompleted() ? 'Edit Result' : 'Enter Result' }}</a>
+                  @else
+                    <span class="b-link" style="color: #6b7280; background: #f9fafb;">Result after kick-off</span>
+                  @endif
                 @endif
               @endif
             </div>

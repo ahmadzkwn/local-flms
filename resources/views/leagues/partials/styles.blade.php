@@ -33,6 +33,8 @@
   }
   .lg-pill:hover { background: #234d11; }
   .lg-pill .material-icons { font-size: 20px; }
+  /* "Create League" / "Create Team": same size and filled plus icon on both pages */
+  .lg-pill.create { font-size: 14px; padding: 10px 22px 10px 14px; }
   .lg-pill.light { background: #f0f7ec; color: #2e6417; border: 1px solid #c6e0b8; }
   .lg-pill.light:hover { background: #e6f2df; }
 

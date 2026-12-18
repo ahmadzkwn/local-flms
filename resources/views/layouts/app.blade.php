@@ -306,6 +306,13 @@
   </style>
 
   @stack('styles')
+  <script>
+    // Back/forward cache: if the browser restores this page from memory (e.g. Back after
+    // logging out or in), reload it so the server decides what is shown.
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) { window.location.reload(); }
+    });
+  </script>
 </head>
 <body>
 

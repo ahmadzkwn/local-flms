@@ -167,9 +167,14 @@ class LeagueFixtureController extends Controller
         return back()->with('success', 'Match removed from the schedule.');
     }
 
-    public function editResult(League $league, Fixture $fixture): View
+    public function editResult(League $league, Fixture $fixture): View|RedirectResponse
     {
         Gate::authorize('manage', $league);
+
+        if (! $fixture->isCompleted() && ! $fixture->hasKickedOff()) {
+            return redirect()->route('leagues.fixtures.index', $league)
+                ->with('error', 'This match has not kicked off yet (' . $fixture->kickOffLabel() . '). You can enter the result after kick-off.');
+        }
 
         $fixture->load(['homeTeam', 'awayTeam', 'goals']);
 

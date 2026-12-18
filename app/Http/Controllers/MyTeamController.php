@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Fixture;
 use App\Models\Player;
 use App\Models\Team;
+use App\Services\GoalSheet;
 use App\Services\LeagueMembership;
 use App\Services\StandingsService;
 use App\Services\TeamRecordService;
@@ -42,6 +43,10 @@ class MyTeamController extends Controller
             });
         }
 
+        if ($request->boolean('friendlies_only')) {
+            $otherTeamsQuery->where('open_for_friendlies', true);
+        }
+
         $otherTeams = $otherTeamsQuery->latest()->get();
 
         // Tab 2: Friendly Matches (Results, Fixture Proposals, Upcoming Fixtures, Score Verifications)
@@ -60,8 +65,9 @@ class MyTeamController extends Controller
                       ->orWhere('away_team_id', $myTeam->id);
                 });
 
-            // 1. Results (Verified completed matches)
+            // 1. Results (Verified completed matches) + goalscorers for the result pop-up
             $results = (clone $baseQuery)
+                ->with('goals.player')
                 ->where('status', 'completed')
                 ->orderByDesc('match_date')
                 ->get();
@@ -81,13 +87,17 @@ class MyTeamController extends Controller
                 ->get();
 
             // 3. Upcoming Fixtures (Accepted matches awaiting play / score entry)
+            //    Both squads are loaded for the Log Score pop-up (goalscorers).
+            $approvedSquad = fn ($q) => $q->wherePivot('status', 'approved')->orderBy('full_name');
             $upcomingFixtures = (clone $baseQuery)
+                ->with(['homeTeam.players' => $approvedSquad, 'awayTeam.players' => $approvedSquad])
                 ->where('status', 'scheduled')
                 ->orderBy('match_date')
                 ->get();
 
             // 4A. Score Verification - Incoming (Opponent logged score, waiting for us)
             $incomingVerifications = (clone $baseQuery)
+                ->with('goals.player')
                 ->where('status', 'pending_confirmation')
                 ->where('submitted_by_team_id', '!=', $myTeam->id)
                 ->orderByDesc('updated_at')
@@ -95,6 +105,7 @@ class MyTeamController extends Controller
 
             // 4B. Score Verification - Outgoing (We logged score, waiting for opponent)
             $outgoingVerifications = (clone $baseQuery)
+                ->with('goals.player')
                 ->where('status', 'pending_confirmation')
                 ->where('submitted_by_team_id', $myTeam->id)
                 ->orderByDesc('updated_at')
@@ -422,51 +433,85 @@ class MyTeamController extends Controller
     }
 
     /**
-     * Step 1 of Mutual Verification: Log score (moves to Incoming/Outgoing Score Verification).
+     * Step 1 of Mutual Verification: Log score + goalscorers (from the Log Score pop-up).
+     * Moves the match to Incoming/Outgoing Score Verification. Only allowed after kick-off.
      */
-    public function submitScore(Request $request, Fixture $fixture): RedirectResponse
+    public function submitScore(Request $request, Fixture $fixture, GoalSheet $goalSheet): RedirectResponse
     {
         $myTeam = Auth::user()->managedTeams()->first();
-        abort_unless(
-            $myTeam && ($fixture->home_team_id === $myTeam->id || $fixture->away_team_id === $myTeam->id),
-            403
-        );
+        abort_unless($myTeam && is_null($fixture->league_id) && $fixture->involves($myTeam->id), 403);
+
+        if ($fixture->status !== 'scheduled') {
+            return back()->with('error', 'This match is not waiting for a score any more.');
+        }
+
+        if (! $fixture->hasKickedOff()) {
+            return back()->with('error', 'You can log the score after kick-off (' . $fixture->kickOffLabel() . ').');
+        }
 
         $validated = $request->validate([
             'home_score' => ['required', 'integer', 'min:0', 'max:50'],
             'away_score' => ['required', 'integer', 'min:0', 'max:50'],
+            'home_goals' => ['nullable', 'array'],
+            'home_goals.*' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'away_goals' => ['nullable', 'array'],
+            'away_goals.*' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'home_own_goals' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'away_own_goals' => ['nullable', 'integer', 'min:0', 'max:50'],
         ]);
 
-        $fixture->update([
-            'home_score' => $validated['home_score'],
-            'away_score' => $validated['away_score'],
-            'status' => 'pending_confirmation',
-            'submitted_by_team_id' => $myTeam->id,
-        ]);
+        $homeScore = (int) $validated['home_score'];
+        $awayScore = (int) $validated['away_score'];
+        $homeOwn = (int) ($validated['home_own_goals'] ?? 0);
+        $awayOwn = (int) ($validated['away_own_goals'] ?? 0);
+
+        // Scorers must be squad players and cannot add up to more than the score.
+        [$homeScorers, $awayScorers] = $goalSheet->validate(
+            $fixture, $homeScore, $awayScore, $validated['home_goals'] ?? [], $validated['away_goals'] ?? [], $homeOwn, $awayOwn
+        );
+
+        DB::transaction(function () use ($fixture, $myTeam, $goalSheet, $homeScore, $awayScore, $homeScorers, $awayScorers, $homeOwn, $awayOwn) {
+            $fixture->update([
+                'home_score' => $homeScore,
+                'away_score' => $awayScore,
+                'status' => 'pending_confirmation',
+                'submitted_by_team_id' => $myTeam->id,
+            ]);
+
+            // Stored now so the opponent can check them; they only count once confirmed.
+            $goalSheet->replace($fixture, $homeScorers, $homeOwn, $awayScorers, $awayOwn);
+        });
 
         return redirect()->route('teams.index', ['tab' => 'friendlies'])
-            ->with('success', 'Score submitted! Moved to Score Verification.');
+            ->with('success', 'Score submitted! Waiting for ' . ($fixture->home_team_id === $myTeam->id ? $fixture->awayTeam->name : $fixture->homeTeam->name) . ' to confirm it in Score Verification.');
     }
 
     /**
-     * Step 2 of Mutual Verification: Opposing manager confirms score & updates W-D-L.
+     * Step 2 of Mutual Verification: Opposing manager confirms score & updates W-D-L + player goals.
      */
-    public function confirmScore(Fixture $fixture, TeamRecordService $records): RedirectResponse
+    public function confirmScore(Fixture $fixture, TeamRecordService $records, GoalSheet $goalSheet): RedirectResponse
     {
         $myTeam = Auth::user()->managedTeams()->first();
         abort_unless(
             $myTeam
-            && ($fixture->home_team_id === $myTeam->id || $fixture->away_team_id === $myTeam->id)
+            && is_null($fixture->league_id)
+            && $fixture->involves($myTeam->id)
             && $fixture->submitted_by_team_id !== $myTeam->id
             && $fixture->status === 'pending_confirmation',
             403
         );
 
-        DB::transaction(function () use ($fixture, $records) {
+        if (! $fixture->hasKickedOff()) {
+            return back()->with('error', 'This match has not kicked off yet (' . $fixture->kickOffLabel() . '). Dispute the score so it can be logged after the match.');
+        }
+
+        DB::transaction(function () use ($fixture, $records, $goalSheet) {
             $fixture->update(['status' => 'completed']);
 
-            // Rebuild both teams' W-D-L from all completed matches (friendlies + leagues).
+            // Rebuild both teams' W-D-L from all completed matches (friendlies + leagues)
+            // and the goal tallies of everyone who scored in this match.
             $records->recalculate($fixture->home_team_id, $fixture->away_team_id);
+            $records->recalculatePlayerGoals($goalSheet->playerPairs($fixture));
         });
 
         return redirect()->route('teams.index', ['tab' => 'friendlies'])
@@ -481,18 +526,22 @@ class MyTeamController extends Controller
         $myTeam = Auth::user()->managedTeams()->first();
         abort_unless(
             $myTeam
-            && ($fixture->home_team_id === $myTeam->id || $fixture->away_team_id === $myTeam->id)
+            && is_null($fixture->league_id)
+            && $fixture->involves($myTeam->id)
             && $fixture->submitted_by_team_id !== $myTeam->id
             && $fixture->status === 'pending_confirmation',
             403
         );
 
-        $fixture->update([
-            'home_score' => null,
-            'away_score' => null,
-            'status' => 'scheduled',
-            'submitted_by_team_id' => null,
-        ]);
+        DB::transaction(function () use ($fixture) {
+            $fixture->goals()->delete();
+            $fixture->update([
+                'home_score' => null,
+                'away_score' => null,
+                'status' => 'scheduled',
+                'submitted_by_team_id' => null,
+            ]);
+        });
 
         return redirect()->route('teams.index', ['tab' => 'friendlies'])
             ->with('success', 'Score disputed. Returned to Upcoming Fixtures for re-entry.');

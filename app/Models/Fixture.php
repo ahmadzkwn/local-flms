@@ -60,6 +60,19 @@ class Fixture extends Model
         return $this->status === 'completed';
     }
 
+    /**
+     * Scores can only be logged once the match has started (kick-off time reached).
+     */
+    public function hasKickedOff(): bool
+    {
+        return $this->match_date !== null && $this->match_date->lte(now());
+    }
+
+    public function kickOffLabel(): string
+    {
+        return $this->match_date?->format('D, d M Y • g:i A') ?? 'TBD';
+    }
+
     public function involves(int $teamId): bool
     {
         return $this->home_team_id === $teamId || $this->away_team_id === $teamId;

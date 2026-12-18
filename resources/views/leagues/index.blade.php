@@ -42,8 +42,8 @@
   {{-- ================= MY LEAGUES ================= --}}
   <h1 class="lg-heading">
     My Leagues
-    <a href="{{ route('leagues.create') }}" class="lg-pill">
-      <span class="material-icons">add_circle_outline</span>
+    <a href="{{ route('leagues.create') }}" class="lg-pill create">
+      <span class="material-icons">add_circle</span>
       Create League
     </a>
   </h1>
