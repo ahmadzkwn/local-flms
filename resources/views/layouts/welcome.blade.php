@@ -184,6 +184,16 @@
       box-shadow: 0 0 0 3px rgba(46, 100, 23, 0.15);
     }
 
+    .status-box {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      margin-bottom: 16px;
+    }
+
     .error-text {
       color: #dc2626;
       font-size: 12.5px;
@@ -344,6 +354,10 @@
         <p>Enter your credentials to access your account</p>
       </div>
 
+      @if(session('status'))
+        <div class="status-box" role="status">{{ session('status') }}</div>
+      @endif
+
       <form method="POST" action="{{ route('login') }}">
         @csrf
 
@@ -361,7 +375,7 @@
         </div>
 
         <div class="form-actions">
-          <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="forgot-password">
+          <a href="{{ route('password.request') }}" class="forgot-password">
             Forgot password?
           </a>
         </div>

@@ -3,7 +3,55 @@
 @section('title', $team->name . ' - XI')
 
 @push('styles')
+@include('teams.partials.modal-styles')
 <style>
+  /* Match history rows open the result pop-up */
+  .history-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 8px;
+    margin: 0 -8px;
+    width: calc(100% + 16px);
+    border: none;
+    border-bottom: 1px solid #f3f4f6;
+    border-radius: 8px;
+    background: none;
+    font-family: inherit;
+    font-size: 13.5px;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+
+  .history-row:hover,
+  .history-row:focus-visible {
+    background: #f0f7ec;
+    outline: none;
+  }
+
+  .history-row small {
+    display: block;
+    font-size: 11.5px;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+
+  .history-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .history-score .material-icons {
+    font-size: 18px;
+    color: #2e6417;
+  }
+
   .other-wrapper {
     max-width: 1080px;
     margin: 0 auto;
@@ -234,10 +282,15 @@
       <div class="panel">
         <h2>Verified Match History</h2>
         @forelse($pastMatches as $match)
-          <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 13.5px;">
-            <span>{{ $match->homeTeam->name }} vs {{ $match->awayTeam->name }}</span>
-            <strong>{{ $match->home_score }} - {{ $match->away_score }}</strong>
-          </div>
+          <button type="button" class="history-row" data-open-modal="result-modal-{{ $match->id }}" aria-haspopup="dialog"
+                  aria-label="View result and goalscorers: {{ $match->homeTeam->name }} {{ $match->home_score }} - {{ $match->away_score }} {{ $match->awayTeam->name }}">
+            <span>
+              {{ $match->homeTeam->name }} vs {{ $match->awayTeam->name }}
+              <small>{{ $match->match_date->format('d M Y') }} • {{ $match->league?->name ?? 'Friendly' }}</small>
+            </span>
+            <span class="history-score">{{ $match->home_score }} - {{ $match->away_score }} <span class="material-icons">chevron_right</span></span>
+          </button>
+          @include('teams.partials.result-modal', ['fixture' => $match])
         @empty
           <p style="font-size: 13.5px; color: #6b7280;">No verified matches played yet.</p>
         @endforelse
@@ -248,7 +301,7 @@
     <div style="display: flex; flex-direction: column; gap: 20px;">
       @if($myTeam && $myTeam->id !== $team->id && $myTeam->manager_id === Auth::id())
         <div class="panel">
-          @if($pendingProposal && $pendingProposal->home_team_id === $myTeam->id)
+          @if($pendingProposal && $pendingProposal->proposerTeamId() === $myTeam->id)
             <!-- State A: We already proposed, waiting for them -->
             <h2>Fixture Proposal Sent</h2>
             <div class="proposal-box">
@@ -272,13 +325,11 @@
               {{ $pendingProposal->venue }}
             </div>
             <div class="btn-row">
-              @unless($pendingProposal->match_date->isPast())
-                <form method="POST" action="{{ route('friendlies.accept', $pendingProposal) }}">
-                  @csrf
-                  @method('PATCH')
-                  <button type="submit" class="btn-primary">Accept</button>
-                </form>
-              @endunless
+              <form method="POST" action="{{ route('friendlies.accept', $pendingProposal) }}">
+                @csrf
+                @method('PATCH')
+                <button type="submit" class="btn-primary">Accept</button>
+              </form>
               <form method="POST" action="{{ route('friendlies.decline', $pendingProposal) }}">
                 @csrf
                 @method('PATCH')
@@ -286,8 +337,15 @@
               </form>
             </div>
 
+          @elseif(! $team->open_for_friendlies)
+            <!-- State C: Team is not taking friendlies -->
+            <h2>Not Taking Friendlies</h2>
+            <p style="font-size: 12.5px; color: #6b7280;">
+              {{ $team->name }} has turned off friendly match requests for now. You can still contact them on WhatsApp or Telegram.
+            </p>
+
           @else
-            <!-- State C: No pending proposal, show the proposal form -->
+            <!-- State D: No pending proposal, show the proposal form -->
             <h2>Propose a Friendly</h2>
             <p style="font-size: 12.5px; color: #6b7280; margin-bottom: 12px;">
               Suggest a match date, time and venue. {{ $team->name }}'s manager will need to accept the proposal before it is added to Upcoming Fixtures.
@@ -329,3 +387,7 @@
 
 </div>
 @endsection
+
+@push('scripts')
+@include('teams.partials.modal-script')
+@endpush

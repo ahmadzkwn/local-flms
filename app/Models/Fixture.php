@@ -73,6 +73,60 @@ class Fixture extends Model
         return $this->match_date?->format('D, d M Y • g:i A') ?? 'TBD';
     }
 
+    /**
+     * Friendlies: the team that sent the proposal (or the new date) that is waiting
+     * for the other team's answer. Older proposals did not record it: the home team
+     * was always the proposer then.
+     */
+    public function proposerTeamId(): int
+    {
+        return $this->submitted_by_team_id ?? $this->home_team_id;
+    }
+
+    public function proposerTeam(): ?Team
+    {
+        return $this->proposerTeamId() === $this->home_team_id ? $this->homeTeam : $this->awayTeam;
+    }
+
+    /**
+     * The opponent of the given team in this match.
+     */
+    public function opponentOf(int $teamId): ?Team
+    {
+        return $this->home_team_id === $teamId ? $this->awayTeam : $this->homeTeam;
+    }
+
+    /** Friendly proposals sent by this team. */
+    public function scopeProposedBy($query, int $teamId)
+    {
+        return $query->where(function ($q) use ($teamId) {
+            $q->where('submitted_by_team_id', $teamId)
+              ->orWhere(fn ($legacy) => $legacy->whereNull('submitted_by_team_id')->where('home_team_id', $teamId));
+        });
+    }
+
+    /** Friendly proposals this team still has to answer. */
+    public function scopeAwaitingAnswerFrom($query, int $teamId)
+    {
+        return $query->where(function ($q) use ($teamId) {
+            $q->where(fn ($p) => $p->whereNotNull('submitted_by_team_id')->where('submitted_by_team_id', '!=', $teamId))
+              ->orWhere(fn ($legacy) => $legacy->whereNull('submitted_by_team_id')->where('away_team_id', $teamId));
+        })->where(fn ($q) => $q->where('home_team_id', $teamId)->orWhere('away_team_id', $teamId));
+    }
+
+    /**
+     * Friendly proposals whose date has passed can't be played any more:
+     * mark them declined so they leave both teams' lists. Runs when the
+     * friendlies pages load and hourly from the scheduler.
+     */
+    public static function declineExpiredProposals(): int
+    {
+        return static::whereNull('league_id')
+            ->where('status', 'requested')
+            ->where('match_date', '<', now())
+            ->update(['status' => 'declined', 'updated_at' => now()]);
+    }
+
     public function involves(int $teamId): bool
     {
         return $this->home_team_id === $teamId || $this->away_team_id === $teamId;

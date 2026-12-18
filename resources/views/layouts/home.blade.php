@@ -619,7 +619,7 @@
               </div>
               <div class="league-standing">
                 <span class="rank-tag">{{ $league->rank_label }}</span>
-                <span>{{ $league->pivot->points }} pts</span>
+                <span>{{ $league->points_label }}</span>
               </div>
             </div>
           @empty
