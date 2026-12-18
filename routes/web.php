@@ -5,13 +5,17 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegisterController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [LoginController::class, 'showLoginForm'])->name('login.form');
-Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login.get');
-Route::post('/login', [LoginController::class, 'login'])->name('login');
-Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+// Guest-only pages: a logged-in user (e.g. pressing Back after login) is sent to /home.
+Route::middleware('guest')->group(function () {
+    Route::get('/', [LoginController::class, 'showLoginForm'])->name('login.form');
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login.get');
+    Route::post('/login', [LoginController::class, 'login'])->name('login');
 
-Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
-Route::post('/register', [RegisterController::class, 'register'])->name('register.store');
+    Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+    Route::post('/register', [RegisterController::class, 'register'])->name('register.store');
+});
+
+Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::get('/home', [HomeController::class, 'index'])
     ->middleware('auth')

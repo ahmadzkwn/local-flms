@@ -58,10 +58,17 @@ class LeagueFixturesTest extends TestCase
 
     private function saveResult(League $league, Fixture $fixture, int $home, int $away, array $extra = [])
     {
-        return $this->actingAs($this->admin)->put(route('leagues.fixtures.result.save', [$league, $fixture]), array_merge([
-            'home_score' => $home,
-            'away_score' => $away,
-        ], $extra));
+        // Results can only be entered after kick-off, so jump to just after the match.
+        $this->travelTo($fixture->match_date->copy()->addHours(2));
+
+        try {
+            return $this->actingAs($this->admin)->put(route('leagues.fixtures.result.save', [$league, $fixture]), array_merge([
+                'home_score' => $home,
+                'away_score' => $away,
+            ], $extra));
+        } finally {
+            $this->travelBack();
+        }
     }
 
     private function row(League $league, Team $team): object

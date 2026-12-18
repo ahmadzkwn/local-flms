@@ -58,39 +58,52 @@
   .alert-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
   .alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
 
-  /* Section Headings */
+  /* Section Headings (same style as My Leagues / Browse Leagues) */
   .section-heading {
-    font-size: 28px;
+    font-size: 34px;
     font-weight: 700;
     color: #2e6417;
-    margin-bottom: 14px;
+    margin-bottom: 22px;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 26px;
+    line-height: 1.15;
+  }
+
+  .section-gap {
+    margin-top: 52px;
+  }
+
+  /* Create pill: identical to "Create League" on the Leagues page */
+  .btn-create-pill {
+    display: inline-flex;
+    align-items: center;
     gap: 8px;
+    background-color: #2e6417;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 22px 10px 14px;
+    border-radius: 9999px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s;
   }
 
-  /* My Team Card */
-  .my-team-card {
-    max-width: 450px;
-    border: 1px solid #9ca3af;
-    border-radius: 16px;
-    padding: 20px 24px;
-    background-color: #ffffff;
-    display: flex;
-    align-items: flex-start;
-    gap: 18px;
-    margin-bottom: 36px;
-    transition: border-color 0.2s, box-shadow 0.2s;
+  .btn-create-pill:hover {
+    background-color: #234d11;
   }
 
-  .my-team-card:hover {
-    border-color: #2e6417;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+  .btn-create-pill .material-icons {
+    font-size: 20px;
   }
 
+  /* Crest placeholder (sky + pitch), used by both card types */
   .crest-circle {
-    width: 68px;
-    height: 68px;
+    width: 84px;
+    height: 84px;
     border-radius: 50%;
     overflow: hidden;
     flex-shrink: 0;
@@ -102,6 +115,11 @@
     position: relative;
   }
 
+  .crest-circle.lg {
+    width: 104px;
+    height: 104px;
+  }
+
   .crest-circle img {
     width: 100%;
     height: 100%;
@@ -109,33 +127,59 @@
   }
 
   .crest-placeholder-cloud {
-    width: 26px;
-    height: 10px;
+    width: 32%;
+    height: 12%;
     background: #ffffff;
     border-radius: 9999px;
     position: absolute;
-    top: 18px;
-    left: 16px;
+    top: 26%;
+    left: 22%;
     opacity: 0.9;
+  }
+
+  /* My Team Card (bigger) */
+  .my-team-card {
+    max-width: 640px;
+    border: 1px solid #9ca3af;
+    border-radius: 28px;
+    padding: 26px 28px;
+    background-color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .my-team-card:hover {
+    border-color: #2e6417;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
   }
 
   .my-team-body {
     flex: 1;
+    min-width: 0;
   }
 
   .my-team-top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 4px;
   }
 
   .my-team-top h2 {
-    font-size: 16px;
+    font-size: 22px;
     font-weight: 700;
     color: #111827;
     margin: 0;
+    line-height: 1.25;
+  }
+
+  .my-team-meta {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 16px;
   }
 
   .manage-link {
@@ -153,14 +197,14 @@
   /* W-D-L Pills */
   .wdl-row {
     display: flex;
-    gap: 10px;
+    gap: 12px;
   }
 
   .wdl-pill {
     flex: 1;
-    max-width: 74px;
-    padding: 10px 8px;
-    border-radius: 14px;
+    max-width: 92px;
+    padding: 12px 10px;
+    border-radius: 16px;
     text-align: center;
     font-weight: 700;
     color: #111827;
@@ -173,92 +217,104 @@
 
   .wdl-pill span {
     display: block;
-    font-size: 15px;
+    font-size: 18px;
+  }
+
+  .wdl-pill span + span {
+    font-size: 13px;
   }
 
   /* Empty State */
   .no-team-box {
-    margin-bottom: 36px;
-  }
-
-  .no-team-box p {
-    font-size: 13.5px;
+    border: 1px dashed #9ca3af;
+    border-radius: 28px;
+    padding: 28px;
     color: #374151;
-    margin-bottom: 14px;
-  }
-
-  .btn-create-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    background-color: #2e6417;
-    color: #ffffff;
     font-size: 14px;
-    font-weight: 600;
-    padding: 10px 22px 10px 14px;
-    border-radius: 9999px;
-    text-decoration: none;
-    transition: background-color 0.2s;
+    line-height: 1.6;
+    max-width: 640px;
   }
 
-  .btn-create-pill:hover {
-    background-color: #234d11;
-  }
-
-  /* Other Teams Search & Grid */
-  .filter-bar {
+  /* Browse Teams toolbar (same design as Browse Leagues) */
+  .browse-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 22px;
+    gap: 12px 18px;
+    margin-bottom: 24px;
   }
 
-  .pill-search {
+  .search-line {
     display: flex;
     align-items: center;
-    border: 1px solid #4b5563;
-    border-radius: 9999px;
-    padding: 6px 14px;
-    width: 260px;
-    background: #ffffff;
+    gap: 8px;
+    border-bottom: 1.5px solid #9ca3af;
+    padding: 6px 4px;
+    width: 300px;
+    max-width: 100%;
   }
 
-  .pill-search input {
-    width: 100%;
+  .search-line input {
     border: none;
     outline: none;
     font-family: inherit;
-    font-size: 13.5px;
-    color: #111827;
+    font-size: 17px;
+    color: #2e6417;
+    width: 100%;
+    background: transparent;
   }
 
-  .pill-search button {
+  .search-line input::placeholder {
+    color: #2e6417;
+    opacity: 0.85;
+  }
+
+  .search-line button {
     background: none;
     border: none;
     cursor: pointer;
     color: #111827;
     display: flex;
-    align-items: center;
     padding: 0;
   }
 
+  .search-line .material-icons {
+    font-size: 26px;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #111827;
+  }
+
+  .clear-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: #2e6417;
+  }
+
+  /* Browse Teams cards (same size as league cards) */
   .other-teams-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 28px;
   }
 
   .other-team-card {
     border: 1px solid #9ca3af;
-    border-radius: 16px;
-    padding: 20px;
+    border-radius: 28px;
+    padding: 24px 22px;
+    min-height: 150px;
     background-color: #ffffff;
     text-decoration: none;
     color: inherit;
     display: flex;
-    align-items: flex-start;
-    gap: 16px;
+    align-items: center;
+    gap: 20px;
     transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
   }
 
@@ -268,17 +324,43 @@
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
   }
 
+  .other-team-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
   .other-team-info h3 {
-    font-size: 15.5px;
+    font-size: 20px;
     font-weight: 700;
     color: #111827;
-    margin-bottom: 4px;
-    line-height: 1.3;
+    line-height: 1.25;
+    word-wrap: break-word;
   }
 
   .other-team-info p {
-    font-size: 12px;
+    font-size: 12.5px;
     color: #6b7280;
+    line-height: 1.5;
+  }
+
+  .team-badge {
+    align-self: flex-start;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background: #e6f2df;
+    color: #2e6417;
+  }
+
+  .empty-card {
+    border: 1px dashed #9ca3af;
+    border-radius: 28px;
+    padding: 28px;
+    color: #374151;
+    font-size: 14px;
   }
 
   /* Friendly Matches Tab Sections */
@@ -410,9 +492,491 @@
     border-radius: 9999px;
   }
 
+  /* Clickable result rows (open the result pop-up) */
+  .result-row {
+    width: 100%;
+    font-family: inherit;
+    text-align: left;
+    background: #ffffff;
+    cursor: pointer;
+    color: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+
+  .result-row:hover,
+  .result-row:focus-visible {
+    border-color: #2e6417;
+    background: #f9fcf7;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    outline: none;
+  }
+
+  .result-row .row-end {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .view-hint {
+    font-size: 12px;
+    font-weight: 600;
+    color: #2e6417;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .view-hint .material-icons {
+    font-size: 18px;
+  }
+
+  .scorers-line {
+    font-size: 12px;
+    color: #374151;
+    margin-top: 4px;
+  }
+
+  /* Log Score: bigger, white background, green outline */
+  .btn-log-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    color: #2e6417;
+    border: 2px solid #2e6417;
+    padding: 11px 26px;
+    border-radius: 9999px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .btn-log-score:hover {
+    background: #f0f7ec;
+  }
+
+  .btn-log-score .material-icons {
+    font-size: 20px;
+  }
+
+  .btn-log-score[disabled] {
+    border-color: #d1d5db;
+    color: #9ca3af;
+    background: #ffffff;
+    cursor: not-allowed;
+  }
+
+  .log-score-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .log-score-wrap small {
+    font-size: 11.5px;
+    color: #6b7280;
+  }
+
+  /* Pop-ups (native <dialog>) */
+  dialog.xi-modal {
+    border: none;
+    border-radius: 18px;
+    padding: 0;
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    margin: auto;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    color: #111827;
+  }
+
+  dialog.xi-modal.wide {
+    width: min(820px, calc(100vw - 32px));
+  }
+
+  dialog.xi-modal::backdrop {
+    background: rgba(17, 24, 39, 0.5);
+  }
+
+  dialog.xi-modal form {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 22px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .modal-head h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #2e6417;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #6b7280;
+    display: flex;
+    padding: 4px;
+    border-radius: 50%;
+  }
+
+  .modal-close:hover {
+    background: #f3f4f6;
+    color: #111827;
+  }
+
+  .modal-body {
+    padding: 20px 22px;
+    overflow-y: auto;
+  }
+
+  .modal-meta {
+    font-size: 12.5px;
+    color: #6b7280;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .modal-subtitle {
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+    margin: 20px 0 6px;
+  }
+
+  .modal-subtitle span {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #6b7280;
+  }
+
+  .modal-hint {
+    font-size: 12.5px;
+    color: #6b7280;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px;
+    border-top: 1px solid #f3f4f6;
+  }
+
+  .btn-cancel {
+    background: #ffffff;
+    color: #374151;
+    border: 1px solid #d1d5db;
+    padding: 10px 18px;
+    border-radius: 9999px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-submit-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #2e6417;
+    color: #ffffff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 9999px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-submit-score:hover {
+    background: #234d11;
+  }
+
+  .btn-submit-score .material-icons {
+    font-size: 18px;
+  }
+
+  /* Result pop-up */
+  .result-board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+
+  .rb-team a {
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+    text-decoration: none;
+  }
+
+  .rb-team a:hover {
+    text-decoration: underline;
+  }
+
+  .rb-team span {
+    display: block;
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+
+  .rb-score {
+    font-size: 38px;
+    font-weight: 700;
+    color: #2e6417;
+    background: #e6f2df;
+    padding: 6px 22px;
+    border-radius: 16px;
+    white-space: nowrap;
+  }
+
+  .rb-score span {
+    color: #6b7280;
+    font-weight: 600;
+  }
+
+  .rb-outcome {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-top: 10px;
+  }
+
+  .goal-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+
+  .goal-cols strong {
+    font-size: 13.5px;
+  }
+
+  .goal-list {
+    list-style: none;
+    margin-top: 8px;
+  }
+
+  .goal-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .goal-list li .material-icons {
+    font-size: 16px;
+    color: #2e6417;
+  }
+
+  .goal-list li.muted {
+    color: #6b7280;
+    font-size: 12.5px;
+  }
+
+  .goal-count {
+    font-weight: 700;
+    color: #2e6417;
+  }
+
+  /* Log Score pop-up */
+  .score-board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+
+  .sb-team {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .sb-team span {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+
+  .sb-inputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .score-input {
+    width: 78px;
+    height: 64px;
+    font-size: 30px;
+    font-weight: 700;
+    text-align: center;
+    border: 2px solid #d1d5db;
+    border-radius: 14px;
+    font-family: inherit;
+  }
+
+  .score-input:focus {
+    outline: none;
+    border-color: #2e6417;
+  }
+
+  .sb-dash {
+    font-size: 26px;
+    font-weight: 700;
+    color: #6b7280;
+  }
+
+  .scorer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .scorer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+
+  .player-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 13.5px;
+  }
+
+  .player-line .pos {
+    font-size: 12px;
+    color: #6b7280;
+    margin-left: 2px;
+  }
+
+  .goal-input {
+    width: 62px;
+    padding: 6px 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    text-align: center;
+    font-family: inherit;
+    font-size: 13.5px;
+  }
+
+  .goal-input:focus {
+    outline: none;
+    border-color: #2e6417;
+  }
+
+  .tally {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: #e6f2df;
+    color: #2e6417;
+    white-space: nowrap;
+  }
+
+  .tally.over {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .form-error {
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #991b1b;
+  }
+
   @media (max-width: 820px) {
     .verification-grid {
       grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .section-heading {
+      font-size: 26px;
+      gap: 12px 16px;
+    }
+
+    .my-team-card {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 20px;
+      border-radius: 22px;
+    }
+
+    .other-teams-grid {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .other-team-card {
+      min-height: 0;
+      padding: 18px;
+      border-radius: 22px;
+    }
+
+    .crest-circle {
+      width: 64px;
+      height: 64px;
+    }
+
+    .search-line {
+      width: 100%;
+    }
+
+    .goal-cols,
+    .scorer-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .result-board,
+    .score-board {
+      grid-template-columns: 1fr;
+    }
+
+    .sb-inputs {
+      justify-content: center;
+    }
+
+    .log-score-wrap {
+      align-items: stretch;
+      width: 100%;
     }
   }
 </style>
@@ -464,15 +1028,20 @@
         <section class="friendly-card">
           <h2><span class="material-icons">sports_score</span> 1. Results</h2>
           @forelse($results as $match)
-            <div class="fixture-row">
+            <button type="button" class="fixture-row result-row" data-open-modal="result-modal-{{ $match->id }}"
+                    aria-haspopup="dialog" aria-label="View result and goalscorers: {{ $match->homeTeam->name }} {{ $match->home_score }} - {{ $match->away_score }} {{ $match->awayTeam->name }}">
               <div>
                 <strong>{{ $match->homeTeam->name }} vs {{ $match->awayTeam->name }}</strong>
                 <p style="font-size: 12.5px; color: #6b7280; margin-top: 2px;">
                   {{ $match->match_date->format('D, d M Y') }} • {{ $match->venue }}
                 </p>
               </div>
-              <span class="score-pill">{{ $match->home_score }} - {{ $match->away_score }}</span>
-            </div>
+              <span class="row-end">
+                <span class="score-pill">{{ $match->home_score }} - {{ $match->away_score }}</span>
+                <span class="view-hint">Details <span class="material-icons">chevron_right</span></span>
+              </span>
+            </button>
+            @include('teams.partials.result-modal', ['fixture' => $match])
           @empty
             <p style="font-size: 13.5px; color: #6b7280;">No verified friendly match results yet.</p>
           @endforelse
@@ -563,7 +1132,7 @@
           <h2><span class="material-icons">event</span> 3. Upcoming Fixtures</h2>
 
           @if($isManager)
-            <a href="{{ route('teams.index', ['tab' => 'teams']) }}#other-teams" class="btn-find-team">
+            <a href="{{ route('teams.index', ['tab' => 'teams']) }}#browse-teams" class="btn-find-team">
               <span class="material-icons">add</span>
               Find Team To Play With
             </a>
@@ -579,13 +1148,23 @@
               </div>
 
               @if($isManager)
-                <form method="POST" action="{{ route('fixtures.score.submit', $fixture) }}" style="display: flex; align-items: center; gap: 8px;">
-                  @csrf
-                  <input type="number" name="home_score" min="0" max="50" placeholder="{{ Str::limit($fixture->homeTeam->name, 8, '') }}" required style="width: 78px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px;">
-                  <span>-</span>
-                  <input type="number" name="away_score" min="0" max="50" placeholder="{{ Str::limit($fixture->awayTeam->name, 8, '') }}" required style="width: 78px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px;">
-                  <button type="submit" class="btn-green">Log Score</button>
-                </form>
+                <div class="log-score-wrap">
+                  @if($fixture->hasKickedOff())
+                    <button type="button" class="btn-log-score" data-open-modal="score-modal-{{ $fixture->id }}" aria-haspopup="dialog">
+                      <span class="material-icons">scoreboard</span>
+                      Log Score
+                    </button>
+                  @else
+                    <button type="button" class="btn-log-score" disabled title="You can log the score after kick-off">
+                      <span class="material-icons">schedule</span>
+                      Log Score
+                    </button>
+                    <small>Opens at kick-off ({{ $fixture->match_date->diffForHumans() }})</small>
+                  @endif
+                </div>
+                @if($fixture->hasKickedOff())
+                  @include('teams.partials.log-score-modal', ['fixture' => $fixture])
+                @endif
               @else
                 <span style="font-size: 12.5px; color: #2e6417; font-weight: 600;">Scheduled</span>
               @endif
@@ -608,6 +1187,10 @@
                   <div>
                     <strong style="font-size: 14px;">{{ $item->homeTeam->name }} {{ $item->home_score }} - {{ $item->away_score }} {{ $item->awayTeam->name }}</strong>
                     <p style="font-size: 12px; color: #6b7280; margin-top: 2px;">{{ $item->match_date->format('d M Y') }}</p>
+                    @php $scorers = $item->goals->where('is_own_goal', false)->whereNotNull('player_id'); @endphp
+                    @if($scorers->isNotEmpty())
+                      <p class="scorers-line">⚽ {{ $scorers->map(fn ($g) => ($g->player?->full_name ?? 'Removed player') . ($g->goals > 1 ? ' (' . $g->goals . ')' : ''))->join(', ') }}</p>
+                    @endif
                   </div>
                   @if($isManager)
                     <div style="display: flex; gap: 6px;">
@@ -637,6 +1220,10 @@
                   <div>
                     <strong style="font-size: 14px;">{{ $item->homeTeam->name }} {{ $item->home_score }} - {{ $item->away_score }} {{ $item->awayTeam->name }}</strong>
                     <p style="font-size: 12px; color: #6b7280; margin-top: 2px;">{{ $item->match_date->format('d M Y') }}</p>
+                    @php $scorers = $item->goals->where('is_own_goal', false)->whereNotNull('player_id'); @endphp
+                    @if($scorers->isNotEmpty())
+                      <p class="scorers-line">⚽ {{ $scorers->map(fn ($g) => ($g->player?->full_name ?? 'Removed player') . ($g->goals > 1 ? ' (' . $g->goals . ')' : ''))->join(', ') }}</p>
+                    @endif
                   </div>
                   <span style="font-size: 12px; font-weight: 600; color: #d97706;">Pending</span>
                 </div>
@@ -651,12 +1238,20 @@
     @endif
 
   @else
-    <!-- TAB 1: TEAMS (My Teams + Other Teams) -->
-    <h1 class="section-heading"><span class="material-icons">shield</span> My Teams</h1>
+    <!-- TAB 1: TEAMS (My Teams + Browse Teams) -->
+    <h1 class="section-heading">
+      My Teams
+      @unless($myTeam)
+        <a href="{{ route('teams.create') }}" class="btn-create-pill">
+          <span class="material-icons">add_circle</span>
+          Create Team
+        </a>
+      @endunless
+    </h1>
 
     @if($myTeam)
       <div class="my-team-card">
-        <div class="crest-circle">
+        <div class="crest-circle lg">
           @if($myTeam->crest)
             <img src="{{ asset('storage/' . $myTeam->crest) }}" alt="{{ $myTeam->name }}">
           @else
@@ -669,6 +1264,7 @@
             <h2>{{ $myTeam->name }}</h2>
             <a href="{{ route('teams.my') }}" class="manage-link">Manage squad</a>
           </div>
+          <p class="my-team-meta">{{ $myTeam->district }}, {{ $myTeam->state }}</p>
 
           <div class="wdl-row">
             <div class="wdl-pill win">
@@ -688,46 +1284,135 @@
       </div>
     @else
       <div class="no-team-box">
-        <p>You have no team yet</p>
-        <a href="{{ route('teams.create') }}" class="btn-create-pill">
-          <span class="material-icons">add_circle</span>
-          Create Team
-        </a>
+        You have no team yet. <strong>Create one</strong> to manage your squad, play friendlies and join leagues,
+        or ask a team manager to add you to their squad.
       </div>
     @endif
 
-    <!-- Other Teams Section -->
-    <h2 class="section-heading" id="other-teams">Other Teams</h2>
+    <!-- Browse Teams (same layout as Browse Leagues) -->
+    <h2 class="section-heading section-gap" id="browse-teams">Browse Teams</h2>
 
-    <form method="GET" action="{{ route('teams.index') }}" class="filter-bar">
-      <div class="pill-search">
-        <input type="text" name="team_search" value="{{ request('team_search') }}" placeholder="Search...">
+    <form method="GET" action="{{ route('teams.index') }}#browse-teams" class="browse-toolbar">
+      <div class="search-line">
+        <input type="text" name="team_search" value="{{ request('team_search') }}" placeholder="Search..." aria-label="Search teams by name, district or state">
         <button type="submit" aria-label="Search teams">
-          <span class="material-icons" style="font-size: 20px;">search</span>
+          <span class="material-icons">search</span>
         </button>
       </div>
+      <label class="check">
+        <input type="checkbox" name="friendlies_only" value="1" @checked(request()->boolean('friendlies_only')) onchange="this.form.submit()">
+        Open for friendlies only
+      </label>
+      @if(request()->filled('team_search') || request()->boolean('friendlies_only'))
+        <a href="{{ route('teams.index') }}#browse-teams" class="clear-link">Clear filters</a>
+      @endif
     </form>
 
-    <div class="other-teams-grid">
-      @forelse($otherTeams as $otherTeam)
-        <a href="{{ route('teams.show', $otherTeam) }}" class="other-team-card">
-          <div class="crest-circle">
-            @if($otherTeam->crest)
-              <img src="{{ asset('storage/' . $otherTeam->crest) }}" alt="{{ $otherTeam->name }}">
-            @else
-              <span class="crest-placeholder-cloud"></span>
-            @endif
-          </div>
-          <div class="other-team-info">
-            <h3>{{ $otherTeam->name }}</h3>
-            <p>{{ $otherTeam->district }}, {{ $otherTeam->state }}</p>
-          </div>
-        </a>
-      @empty
-        <p style="font-size: 14px; color: #6b7280;">No other teams found matching your search.</p>
-      @endforelse
-    </div>
+    @if($otherTeams->isEmpty())
+      <div class="empty-card">
+        @if(request()->filled('team_search') || request()->boolean('friendlies_only'))
+          No teams match your search.
+        @else
+          No other teams yet.
+        @endif
+      </div>
+    @else
+      <div class="other-teams-grid">
+        @foreach($otherTeams as $otherTeam)
+          <a href="{{ route('teams.show', $otherTeam) }}" class="other-team-card">
+            <div class="crest-circle">
+              @if($otherTeam->crest)
+                <img src="{{ asset('storage/' . $otherTeam->crest) }}" alt="{{ $otherTeam->name }}">
+              @else
+                <span class="crest-placeholder-cloud"></span>
+              @endif
+            </div>
+            <div class="other-team-info">
+              <h3>{{ $otherTeam->name }}</h3>
+              @if($otherTeam->open_for_friendlies)
+                <span class="team-badge">Open for friendlies</span>
+              @endif
+              <p>
+                {{ $otherTeam->district }}, {{ $otherTeam->state }}<br>
+                Record {{ $otherTeam->wins }}W {{ $otherTeam->draws }}D {{ $otherTeam->losses }}L
+              </p>
+            </div>
+          </a>
+        @endforeach
+      </div>
+    @endif
   @endif
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+  (function () {
+    // Open / close pop-ups
+    document.querySelectorAll('[data-open-modal]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        const dialog = document.getElementById(trigger.dataset.openModal);
+        if (dialog && typeof dialog.showModal === 'function') { dialog.showModal(); }
+      });
+    });
+
+    document.querySelectorAll('dialog.xi-modal').forEach(function (dialog) {
+      // Click on the dark backdrop closes it
+      dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) { dialog.close(); }
+      });
+      dialog.querySelectorAll('[data-close-modal]').forEach(function (button) {
+        button.addEventListener('click', function () { dialog.close(); });
+      });
+    });
+
+    // Log Score: live "x / y assigned" per team, and block impossible goal sheets
+    document.querySelectorAll('form.score-form').forEach(function (form) {
+      const error = form.querySelector('.form-error');
+
+      function sideTotals(side) {
+        const score = parseInt(form.querySelector('.score-input[data-side="' + side + '"]').value || '0', 10);
+        let assigned = 0;
+        form.querySelectorAll('.goal-input[data-side="' + side + '"]').forEach(function (input) {
+          assigned += parseInt(input.value || '0', 10);
+        });
+        return { score: score, assigned: assigned };
+      }
+
+      function refresh() {
+        ['home', 'away'].forEach(function (side) {
+          const totals = sideTotals(side);
+          const tally = form.querySelector('.tally[data-side="' + side + '"]');
+          tally.textContent = totals.assigned + ' / ' + totals.score + ' assigned';
+          tally.classList.toggle('over', totals.assigned > totals.score);
+        });
+        error.hidden = true;
+      }
+
+      form.addEventListener('input', refresh);
+      form.addEventListener('submit', function (event) {
+        const missing = Array.from(form.querySelectorAll('.score-input')).some(function (input) { return input.value === ''; });
+        if (missing) {
+          event.preventDefault();
+          error.textContent = 'Enter the final score for both teams.';
+          error.hidden = false;
+          return;
+        }
+        if (form.querySelector('.tally.over')) {
+          event.preventDefault();
+          error.textContent = 'A team\'s goalscorers add up to more than its score. Please check the numbers.';
+          error.hidden = false;
+        }
+      });
+      refresh();
+    });
+
+    // A submitted score was rejected: reopen that match's Log Score pop-up with the entered values
+    @if(old('score_fixture_id'))
+      const retry = document.getElementById('score-modal-{{ (int) old('score_fixture_id') }}');
+      if (retry && typeof retry.showModal === 'function') { retry.showModal(); }
+    @endif
+  })();
+</script>
+@endpush

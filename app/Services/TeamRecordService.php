@@ -41,6 +41,8 @@ class TeamRecordService
 
     /**
      * Update player_team.goals for the given (team, player) pairs from fixture_goals.
+     * Only completed matches count: a friendly score still awaiting the opponent's
+     * confirmation does not add goals yet.
      *
      * @param  array<int, array{0: int, 1: int}>  $pairs  list of [teamId, playerId]
      */
@@ -50,6 +52,7 @@ class TeamRecordService
             $goals = (int) FixtureGoal::where('team_id', $teamId)
                 ->where('player_id', $playerId)
                 ->where('is_own_goal', false)
+                ->whereHas('fixture', fn ($q) => $q->where('status', 'completed'))
                 ->sum('goals');
 
             DB::table('player_team')

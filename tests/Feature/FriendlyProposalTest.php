@@ -159,13 +159,19 @@ class FriendlyProposalTest extends TestCase
             ->assertSee('Decline');
     }
 
-    public function test_teams_tab_has_no_skill_tier_filter_and_has_other_teams_anchor(): void
+    public function test_teams_tab_has_no_skill_tier_filter_and_has_browse_teams_anchor(): void
     {
         $this->actingAs($this->homeManager)
             ->get(route('teams.index'))
             ->assertOk()
-            ->assertSee('id="other-teams"', false)
+            ->assertSee('Browse Teams')
+            ->assertSee('id="browse-teams"', false)
             ->assertDontSee('Skill Tier');
+
+        // "Find Team To Play With" points at the Browse Teams section.
+        $this->actingAs($this->homeManager)
+            ->get(route('teams.index', ['tab' => 'friendlies']))
+            ->assertSee('#browse-teams', false);
     }
 
     public function test_team_can_be_created_without_skill_tier(): void
