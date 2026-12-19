@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
 // Guest-only pages: a logged-in user (e.g. pressing Back after login) is sent to /home.
@@ -13,6 +15,14 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
     Route::post('/register', [RegisterController::class, 'register'])->name('register.store');
+
+    // Forgot password -> emailed one-time link -> choose a new password
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
@@ -29,6 +39,9 @@ use App\Http\Controllers\MyLeagueController;
 use App\Http\Controllers\MyTeamController;
 
 Route::middleware('auth')->group(function () {
+    // Top-bar search: teams + leagues
+    Route::get('/search', [SearchController::class, 'index'])->name('search');
+
     // Teams Overview & Friendly Matches Tabs
     Route::get('/teams', [MyTeamController::class, 'index'])->name('teams.index');
 
@@ -55,6 +68,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/friendlies/{fixture}/accept', [MyTeamController::class, 'acceptProposal'])->name('friendlies.accept');
     Route::patch('/friendlies/{fixture}/decline', [MyTeamController::class, 'declineProposal'])->name('friendlies.decline');
     Route::delete('/friendlies/{fixture}/cancel', [MyTeamController::class, 'cancelProposal'])->name('friendlies.cancel');
+
+    // Accepted friendlies: either manager can propose a new date or call the match off
+    Route::patch('/friendlies/{fixture}/reschedule', [MyTeamController::class, 'rescheduleFriendly'])->name('friendlies.reschedule');
+    Route::delete('/friendlies/{fixture}', [MyTeamController::class, 'cancelFriendly'])->name('friendlies.cancel-match');
 
     // Mutual Score Verification
     Route::post('/fixtures/{fixture}/score',[MyTeamController::class, 'submitScore'])->name('fixtures.score.submit');

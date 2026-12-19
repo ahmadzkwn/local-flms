@@ -5,12 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Fixture;
 use App\Models\League;
 use App\Models\Team;
+use App\Services\StandingsService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function index(): View
+    public function index(StandingsService $standingsService): View
     {
         $user = Auth::user();
 
@@ -49,19 +50,22 @@ class HomeController extends Controller
                 ->wherePivot('status', 'approved')
                 ->whereIn('leagues.status', ['open', 'ongoing'])
                 ->get()
-                ->map(function ($league) use ($myTeam) {
-                    // Calculate live table position
-                    $standings = $league->teams()
-                        ->wherePivot('status', 'approved')
-                        ->get()
-                        ->sortByDesc(function ($team) {
-                            $gd = $team->pivot->goals_for - $team->pivot->goals_against;
-                            return [$team->pivot->points, $gd, $team->pivot->goals_for];
-                        })
-                        ->values();
-
-                    $rankIndex = $standings->search(fn ($t) => $t->id === $myTeam->id);
-                    $league->rank_label = $rankIndex !== false ? $this->ordinal($rankIndex + 1) : '-';
+                ->map(function ($league) use ($myTeam, $standingsService) {
+                    if ($league->isKnockout()) {
+                        // Cups have no table: show whether the team is still in it.
+                        $knockedOut = $league->fixtures()
+                            ->where('status', 'completed')
+                            ->where(fn ($q) => $q->where('home_team_id', $myTeam->id)->orWhere('away_team_id', $myTeam->id))
+                            ->get()
+                            ->contains(fn (Fixture $fixture) => $fixture->winnerId() !== null && $fixture->winnerId() !== $myTeam->id);
+                        $league->rank_label = $knockedOut ? 'Knocked out' : 'Still in';
+                        $league->points_label = 'Cup';
+                    } else {
+                        // Same order as the league table: points, goal difference, goals for, name.
+                        $row = $standingsService->table($league)->firstWhere('team.id', $myTeam->id);
+                        $league->rank_label = $row ? $this->ordinal($row->position) : '-';
+                        $league->points_label = ($row->points ?? 0) . ' pts';
+                    }
 
                     // Next fixture inside this specific league
                     $upcoming = Fixture::with(['homeTeam', 'awayTeam'])

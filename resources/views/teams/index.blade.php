@@ -3,6 +3,7 @@
 @section('title', 'Teams - XI')
 
 @push('styles')
+@include('teams.partials.modal-styles')
 <style>
   .teams-wrapper {
     max-width: 1180px;
@@ -492,6 +493,81 @@
     border-radius: 9999px;
   }
 
+  /* Reschedule / Cancel options under an upcoming friendly */
+  .match-options {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+
+  .match-options summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #2e6417;
+    display: inline-block;
+  }
+
+  .match-options summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .match-options[open] summary {
+    margin-bottom: 10px;
+  }
+
+  .match-options-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed #e5e7eb;
+  }
+
+  .match-options-form input {
+    flex: 1;
+    min-width: 170px;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  .match-options-hint {
+    font-size: 12px;
+    color: #6b7280;
+    margin: 8px 0 10px;
+  }
+
+  /* Browse Teams pages */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    margin-top: 26px;
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .page-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 18px;
+    border-radius: 9999px;
+    background: #f0f7ec;
+    color: #2e6417;
+    border: 1px solid #c6e0b8;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .page-pill:hover {
+    background: #e6f2df;
+  }
+
   /* Clickable result rows (open the result pop-up) */
   .result-row {
     width: 100%;
@@ -578,229 +654,6 @@
   .log-score-wrap small {
     font-size: 11.5px;
     color: #6b7280;
-  }
-
-  /* Pop-ups (native <dialog>) */
-  dialog.xi-modal {
-    border: none;
-    border-radius: 18px;
-    padding: 0;
-    width: min(560px, calc(100vw - 32px));
-    max-height: calc(100vh - 48px);
-    margin: auto;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
-    color: #111827;
-  }
-
-  dialog.xi-modal.wide {
-    width: min(820px, calc(100vw - 32px));
-  }
-
-  dialog.xi-modal::backdrop {
-    background: rgba(17, 24, 39, 0.5);
-  }
-
-  dialog.xi-modal form {
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100vh - 48px);
-  }
-
-  .modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 18px 22px;
-    border-bottom: 1px solid #f3f4f6;
-  }
-
-  .modal-head h3 {
-    font-size: 18px;
-    font-weight: 700;
-    color: #2e6417;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .modal-close {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #6b7280;
-    display: flex;
-    padding: 4px;
-    border-radius: 50%;
-  }
-
-  .modal-close:hover {
-    background: #f3f4f6;
-    color: #111827;
-  }
-
-  .modal-body {
-    padding: 20px 22px;
-    overflow-y: auto;
-  }
-
-  .modal-meta {
-    font-size: 12.5px;
-    color: #6b7280;
-    margin-bottom: 16px;
-    text-align: center;
-  }
-
-  .modal-subtitle {
-    font-size: 15px;
-    font-weight: 700;
-    color: #111827;
-    margin: 20px 0 6px;
-  }
-
-  .modal-subtitle span {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: #6b7280;
-  }
-
-  .modal-hint {
-    font-size: 12.5px;
-    color: #6b7280;
-    line-height: 1.5;
-    margin-bottom: 12px;
-  }
-
-  .modal-foot {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 22px;
-    border-top: 1px solid #f3f4f6;
-  }
-
-  .btn-cancel {
-    background: #ffffff;
-    color: #374151;
-    border: 1px solid #d1d5db;
-    padding: 10px 18px;
-    border-radius: 9999px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .btn-submit-score {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #2e6417;
-    color: #ffffff;
-    border: none;
-    padding: 10px 22px;
-    border-radius: 9999px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .btn-submit-score:hover {
-    background: #234d11;
-  }
-
-  .btn-submit-score .material-icons {
-    font-size: 18px;
-  }
-
-  /* Result pop-up */
-  .result-board {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 14px;
-    text-align: center;
-  }
-
-  .rb-team a {
-    font-size: 16px;
-    font-weight: 700;
-    color: #111827;
-    text-decoration: none;
-  }
-
-  .rb-team a:hover {
-    text-decoration: underline;
-  }
-
-  .rb-team span {
-    display: block;
-    font-size: 12px;
-    color: #6b7280;
-    margin-top: 2px;
-  }
-
-  .rb-score {
-    font-size: 38px;
-    font-weight: 700;
-    color: #2e6417;
-    background: #e6f2df;
-    padding: 6px 22px;
-    border-radius: 16px;
-    white-space: nowrap;
-  }
-
-  .rb-score span {
-    color: #6b7280;
-    font-weight: 600;
-  }
-
-  .rb-outcome {
-    text-align: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: #374151;
-    margin-top: 10px;
-  }
-
-  .goal-cols {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-  }
-
-  .goal-cols strong {
-    font-size: 13.5px;
-  }
-
-  .goal-list {
-    list-style: none;
-    margin-top: 8px;
-  }
-
-  .goal-list li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13.5px;
-    padding: 6px 0;
-    border-bottom: 1px solid #f3f4f6;
-  }
-
-  .goal-list li .material-icons {
-    font-size: 16px;
-    color: #2e6417;
-  }
-
-  .goal-list li.muted {
-    color: #6b7280;
-    font-size: 12.5px;
-  }
-
-  .goal-count {
-    font-weight: 700;
-    color: #2e6417;
   }
 
   /* Log Score pop-up */
@@ -960,12 +813,7 @@
       width: 100%;
     }
 
-    .goal-cols,
-    .scorer-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .result-board,
+    .scorer-grid,
     .score-board {
       grid-template-columns: 1fr;
     }
@@ -1058,8 +906,9 @@
               @forelse($incomingProposals as $proposal)
                 <div class="fixture-row" style="background: #ffffff;">
                   <div>
+                    @php $proposer = $proposal->proposerTeam(); @endphp
                     <strong style="font-size: 14px;">
-                      <a href="{{ route('teams.show', $proposal->homeTeam) }}" style="color: inherit; text-decoration: none;">{{ $proposal->homeTeam->name }}</a>
+                      <a href="{{ route('teams.show', $proposer) }}" style="color: inherit; text-decoration: none;">{{ $proposer->name }}</a>
                       wants to play you
                     </strong>
                     <p style="font-size: 12px; color: #6b7280; margin-top: 2px;">
@@ -1068,15 +917,11 @@
                   </div>
                   @if($isManager)
                     <div style="display: flex; align-items: center; gap: 6px;">
-                      @if($proposal->match_date->isPast())
-                        <span class="status-tag expired">Date passed</span>
-                      @else
-                        <form method="POST" action="{{ route('friendlies.accept', $proposal) }}">
-                          @csrf
-                          @method('PATCH')
-                          <button type="submit" class="btn-green">Accept</button>
-                        </form>
-                      @endif
+                      <form method="POST" action="{{ route('friendlies.accept', $proposal) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn-green">Accept</button>
+                      </form>
                       <form method="POST" action="{{ route('friendlies.decline', $proposal) }}">
                         @csrf
                         @method('PATCH')
@@ -1098,19 +943,16 @@
               @forelse($outgoingProposals as $proposal)
                 <div class="fixture-row" style="background: #ffffff;">
                   <div>
+                    @php $receiver = $proposal->opponentOf($myTeam->id); @endphp
                     <strong style="font-size: 14px;">
-                      To <a href="{{ route('teams.show', $proposal->awayTeam) }}" style="color: inherit; text-decoration: none;">{{ $proposal->awayTeam->name }}</a>
+                      To <a href="{{ route('teams.show', $receiver) }}" style="color: inherit; text-decoration: none;">{{ $receiver->name }}</a>
                     </strong>
                     <p style="font-size: 12px; color: #6b7280; margin-top: 2px;">
                       {{ $proposal->match_date->format('D, d M Y • g:i A') }} • {{ $proposal->venue }}
                     </p>
                   </div>
                   <div style="display: flex; align-items: center; gap: 8px;">
-                    @if($proposal->match_date->isPast())
-                      <span class="status-tag expired">Date passed</span>
-                    @else
-                      <span class="status-tag pending">Pending</span>
-                    @endif
+                    <span class="status-tag pending">Pending</span>
                     @if($isManager)
                       <form method="POST" action="{{ route('friendlies.cancel', $proposal) }}">
                         @csrf
@@ -1166,6 +1008,26 @@
                 @if($fixture->hasKickedOff())
                   @include('teams.partials.log-score-modal', ['fixture' => $fixture])
                 @endif
+
+                <details class="match-options">
+                  <summary>Reschedule / Cancel</summary>
+                  <form method="POST" action="{{ route('friendlies.reschedule', $fixture) }}" class="match-options-form">
+                    @csrf
+                    @method('PATCH')
+                    <input type="datetime-local" name="match_date" min="{{ now()->format('Y-m-d\TH:i') }}" required aria-label="New date and time">
+                    <input type="text" name="venue" value="{{ $fixture->venue }}" maxlength="150" placeholder="Venue" aria-label="Venue">
+                    <button type="submit" class="btn-green">Send New Date</button>
+                  </form>
+                  <p class="match-options-hint">
+                    {{ $fixture->opponentOf($myTeam->id)->name }} must accept the new date. Until then the match waits in Fixture Proposals; if they decline, it is cancelled.
+                  </p>
+                  <form method="POST" action="{{ route('friendlies.cancel-match', $fixture) }}"
+                        onsubmit="return confirm('Cancel this friendly? It will be removed for both teams.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn-red">Cancel Match</button>
+                  </form>
+                </details>
               @else
                 <span style="font-size: 12.5px; color: #2e6417; font-weight: 600;">Scheduled</span>
               @endif
@@ -1341,6 +1203,18 @@
           </a>
         @endforeach
       </div>
+
+      @if($otherTeams->hasPages())
+        <div class="pagination">
+          @if($otherTeams->previousPageUrl())
+            <a href="{{ $otherTeams->previousPageUrl() }}" class="page-pill">← Previous</a>
+          @endif
+          <span>Page {{ $otherTeams->currentPage() }} of {{ $otherTeams->lastPage() }}</span>
+          @if($otherTeams->nextPageUrl())
+            <a href="{{ $otherTeams->nextPageUrl() }}" class="page-pill">Next →</a>
+          @endif
+        </div>
+      @endif
     @endif
   @endif
 
@@ -1348,26 +1222,9 @@
 @endsection
 
 @push('scripts')
+@include('teams.partials.modal-script')
 <script>
   (function () {
-    // Open / close pop-ups
-    document.querySelectorAll('[data-open-modal]').forEach(function (trigger) {
-      trigger.addEventListener('click', function () {
-        const dialog = document.getElementById(trigger.dataset.openModal);
-        if (dialog && typeof dialog.showModal === 'function') { dialog.showModal(); }
-      });
-    });
-
-    document.querySelectorAll('dialog.xi-modal').forEach(function (dialog) {
-      // Click on the dark backdrop closes it
-      dialog.addEventListener('click', function (event) {
-        if (event.target === dialog) { dialog.close(); }
-      });
-      dialog.querySelectorAll('[data-close-modal]').forEach(function (button) {
-        button.addEventListener('click', function () { dialog.close(); });
-      });
-    });
-
     // Log Score: live "x / y assigned" per team, and block impossible goal sheets
     document.querySelectorAll('form.score-form').forEach(function (form) {
       const error = form.querySelector('.form-error');

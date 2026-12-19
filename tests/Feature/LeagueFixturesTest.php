@@ -280,4 +280,67 @@ class LeagueFixturesTest extends TestCase
         $this->assertSame(0, Fixture::count());
         $this->assertSame(0, $a->fresh()->wins + $a->fresh()->losses);
     }
+
+    public function test_finished_match_cannot_be_rescheduled_into_the_future(): void
+    {
+        [$league] = $this->leagueWithTeams('round_robin', 2);
+        $this->generate($league);
+        $fixture = $league->fixtures()->first();
+        $this->saveResult($league, $fixture, 2, 1)->assertSessionHas('success');
+
+        $this->travelTo($fixture->match_date->copy()->addDay());
+        $playedOn = $fixture->match_date->copy();
+
+        $this->actingAs($this->admin)->put(route('leagues.fixtures.update', [$league, $fixture]), [
+            'match_date' => now()->addWeek()->format('Y-m-d\TH:i'), 'venue' => 'Padang B',
+        ])->assertSessionHas('error');
+        $this->assertSame($playedOn->format('Y-m-d H:i'), $fixture->fresh()->match_date->format('Y-m-d H:i'));
+        $this->assertSame('completed', $fixture->fresh()->status);
+
+        // Correcting the date to an earlier day, or only the venue, is still fine.
+        $this->actingAs($this->admin)->put(route('leagues.fixtures.update', [$league, $fixture]), [
+            'match_date' => $playedOn->copy()->subHours(3)->format('Y-m-d\TH:i'), 'venue' => 'Padang B',
+        ])->assertSessionHas('success');
+        $this->assertSame('Padang B', $fixture->fresh()->venue);
+
+        $this->travelBack();
+    }
+
+    public function test_home_page_league_position_matches_the_league_table(): void
+    {
+        $league = League::create([
+            'admin_id' => $this->admin->id, 'name' => 'Tie League', 'format' => 'round_robin', 'max_teams' => 4,
+            'venue' => 'Padang Astaka', 'district' => 'Gombak', 'state' => 'Selangor', 'is_public' => true,
+        ]);
+
+        // Level on everything: the table breaks the tie by name, so Alpha is 1st even though Zulu joined first.
+        $zuluManager = User::factory()->create(['username' => 'zulu_mgr']);
+        $zulu = Team::create(['manager_id' => $zuluManager->id, 'name' => 'Zulu FC', 'district' => 'Gombak', 'state' => 'Selangor']);
+        $alphaManager = User::factory()->create(['username' => 'alpha_mgr']);
+        $alpha = Team::create(['manager_id' => $alphaManager->id, 'name' => 'Alpha FC', 'district' => 'Gombak', 'state' => 'Selangor']);
+        $league->teams()->attach($zulu->id, ['status' => 'approved']);
+        $league->teams()->attach($alpha->id, ['status' => 'approved']);
+
+        $this->assertSame(2, $this->row($league, $zulu)->position);
+
+        $this->actingAs($zuluManager)->get('/home')->assertOk()
+            ->assertSeeInOrder(['Tie League', '2nd', '0 pts']);
+        $this->actingAs($alphaManager)->get('/home')->assertOk()
+            ->assertSeeInOrder(['Tie League', '1st', '0 pts']);
+    }
+
+    public function test_home_page_shows_cup_status_for_knockout_leagues(): void
+    {
+        [$league, $teams] = $this->leagueWithTeams('knockout', 4, ['name' => 'Gombak Cup']);
+        $this->generate($league);
+
+        $semi = $league->fixtures()->where('round', 1)->orderBy('bracket_slot')->first();
+        $this->saveResult($league, $semi, 2, 0)->assertSessionHas('success');
+
+        $winner = User::find(Team::find($semi->home_team_id)->manager_id);
+        $loser = User::find(Team::find($semi->away_team_id)->manager_id);
+
+        $this->actingAs($winner)->get('/home')->assertOk()->assertSeeInOrder(['Gombak Cup', 'Still in', 'Cup']);
+        $this->actingAs($loser)->get('/home')->assertOk()->assertSeeInOrder(['Gombak Cup', 'Knocked out', 'Cup'])->assertDontSee('0 pts');
+    }
 }

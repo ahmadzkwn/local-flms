@@ -154,6 +154,18 @@
       justify-content: center;
     }
 
+    .avatar-initials {
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    .search-box input::-webkit-search-cancel-button {
+      cursor: pointer;
+    }
+
     .avatar-btn img {
       width: 100%;
       height: 100%;
@@ -345,8 +357,8 @@
 
     <div class="topbar-right">
       <!-- Search Bar -->
-      <form action="{{ url()->current() }}" method="GET" class="search-box">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search...">
+      <form action="{{ route('search') }}" method="GET" class="search-box" role="search">
+        <input type="search" name="q" value="{{ request()->routeIs('search') ? request('q') : '' }}" placeholder="Search teams & leagues..." aria-label="Search teams and leagues" maxlength="100">
         <button type="submit" aria-label="Search">
           <span class="material-icons">search</span>
         </button>
@@ -359,12 +371,22 @@
 
       <!-- User Profile Avatar -->
       <div class="profile-menu">
+        @php
+          // Profile picture: the user's uploaded avatar, otherwise their initials drawn here
+          // (no outside avatar service, so names are never sent to another website).
+          $authUser = auth()->user();
+          $initials = collect(preg_split('/\s+/', trim($authUser->name ?? '')))
+              ->filter()
+              ->take(2)
+              ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
+              ->join('');
+        @endphp
         <button type="button" class="avatar-btn" id="avatarToggle" aria-label="User Menu">
-          <img
-            src="{{ asset('images/avatar.jpg') }}"
-            alt="Profile"
-            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'XI') }}&background=63b328&color=ffffff&bold=true';"
-          >
+          @if($authUser?->avatar)
+            <img src="{{ asset('storage/' . $authUser->avatar) }}" alt="Profile">
+          @else
+            <span class="avatar-initials" aria-hidden="true">{{ $initials ?: 'XI' }}</span>
+          @endif
         </button>
 
         <div class="profile-dropdown" id="profileDropdown">

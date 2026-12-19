@@ -141,6 +141,13 @@ class LeagueFixtureController extends Controller
             'round_label' => ['nullable', 'string', 'max:50'],
         ]);
 
+        $newDate = Carbon::parse($validated['match_date']);
+        $dateChanged = $newDate->format('Y-m-d H:i') !== $fixture->match_date?->format('Y-m-d H:i');
+
+        if ($fixture->isCompleted() && $dateChanged && $newDate->isFuture()) {
+            throw new LeagueActionException('This match already has a result, so it cannot be moved to a future date. Clear the result first, then reschedule it.');
+        }
+
         $fixture->fill([
             'match_date' => $validated['match_date'],
             'venue' => $validated['venue'],
