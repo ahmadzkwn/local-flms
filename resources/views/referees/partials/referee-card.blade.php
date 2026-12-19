@@ -8,9 +8,6 @@
     <div style="min-width: 0;">
       <a href="{{ route('referees.show', $profile) }}" class="rf-card-name">
         <span class="text">{{ $profile->user->name }}</span>
-        @if($profile->isVerified())
-          <span class="material-icons verified-tick" title="Verified Official" aria-label="Verified Official">verified</span>
-        @endif
       </a>
       @include('referees.partials.class-badge', ['profile' => $profile])
     </div>

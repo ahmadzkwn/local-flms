@@ -41,7 +41,7 @@
   </div>
 
   <div class="req-actions">
-    <span class="status {{ $status }}">{{ $req->statusLabel() }}</span>
+    <span class="status {{ $status }}">{{ ! $isRequester && $status === 'pending' ? 'New request' : $req->statusLabel() }}</span>
 
     @if($isRequester)
       @if($status === 'pending')
