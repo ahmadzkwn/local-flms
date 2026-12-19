@@ -485,7 +485,7 @@ class MyTeamController extends Controller
 
         $fixture->update([
             'match_date' => $validated['match_date'],
-            'venue' => $validated['venue'] ?: $fixture->venue,
+            'venue' => ($validated['venue'] ?? null) ?: $fixture->venue,
             'status' => 'requested',
             'submitted_by_team_id' => $myTeam->id,
         ]);
