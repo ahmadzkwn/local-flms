@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\RefereeProfile;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -27,6 +29,16 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(6)
                 ->by('league-code:' . ($request->user()?->id ?: $request->ip()))
                 ->response(fn () => back()->with('error', 'Too many join code attempts. Please wait a minute and try again.'));
+        });
+
+        // Sidebar badges: officiating requests waiting for this referee, certificates waiting for an admin.
+        View::composer('layouts.app', function ($view) {
+            $user = auth()->user();
+
+            $view->with('navRefereeCount', $user ? $user->refereeRequests()->open()->count() : 0);
+            $view->with('navVerificationCount', $user?->isAdmin()
+                ? RefereeProfile::where('verification_status', RefereeProfile::STATUS_PENDING)->count()
+                : 0);
         });
     }
 }

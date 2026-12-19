@@ -269,6 +269,27 @@
       font-weight: 700;
     }
 
+    .nav-icon-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: -4px;
+      right: -10px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background-color: #dc2626;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 18px;
+      text-align: center;
+    }
+
     /* Main Content Area */
     .main-content {
       flex: 1;
@@ -388,9 +409,27 @@
 
       <a href="{{ Route::has('referees.index') ? route('referees.index') : url('/referees') }}"
          class="nav-item {{ request()->routeIs('referees.*') || request()->is('referees*') ? 'active' : '' }}">
-        <span class="material-icons">sports</span>
+        <span class="nav-icon-wrap">
+          <span class="material-icons">sports</span>
+          @if(($navRefereeCount ?? 0) > 0)
+            <span class="nav-badge" aria-label="{{ $navRefereeCount }} officiating requests waiting">{{ $navRefereeCount }}</span>
+          @endif
+        </span>
         <span class="nav-label">Referees</span>
       </a>
+
+      @if(auth()->user()?->isAdmin())
+        <a href="{{ route('admin.verifications.index') }}"
+           class="nav-item {{ request()->routeIs('admin.verifications.*') ? 'active' : '' }}">
+          <span class="nav-icon-wrap">
+            <span class="material-icons">verified_user</span>
+            @if(($navVerificationCount ?? 0) > 0)
+              <span class="nav-badge" aria-label="{{ $navVerificationCount }} certificates waiting">{{ $navVerificationCount }}</span>
+            @endif
+          </span>
+          <span class="nav-label">Verifications</span>
+        </a>
+      @endif
 
       <a href="{{ Route::has('settings.index') ? route('settings.index') : url('/settings') }}"
          class="nav-item {{ request()->routeIs('settings.*') || request()->is('settings*') ? 'active' : '' }}">
