@@ -134,6 +134,7 @@
             <div style="min-width: 0;">
               <div class="row-title">{{ $fixture->homeTeam->name }} vs {{ $fixture->awayTeam->name }}</div>
               <p class="meta">{{ $fixture->match_date->format('D, d M Y • g:i A') }} • {{ $fixture->venue }}</p>
+              @include('referees.partials.referee-chip', ['fixture' => $fixture, 'canHire' => true])
             </div>
             <div class="row-actions">
               @if($fixture->isCompleted())

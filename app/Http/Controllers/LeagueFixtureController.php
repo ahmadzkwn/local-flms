@@ -7,6 +7,7 @@ use App\Models\Fixture;
 use App\Models\League;
 use App\Services\FixtureGenerator;
 use App\Services\KnockoutProgression;
+use App\Services\RefereeBooking;
 use App\Services\ResultRecorder;
 use App\Services\StandingsService;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ class LeagueFixtureController extends Controller
         Gate::authorize('manage', $league);
 
         $fixtures = $league->fixtures()
-            ->with(['homeTeam', 'awayTeam', 'winnerTeam'])
+            ->with(['homeTeam', 'awayTeam', 'winnerTeam', 'referee.refereeProfile', 'pendingRefereeRequest.referee'])
             ->orderBy('round')->orderBy('match_date')->orderBy('id')
             ->get();
 
@@ -130,7 +131,7 @@ class LeagueFixtureController extends Controller
     /**
      * Reschedule: date/time, venue and (round-robin) matchday label.
      */
-    public function update(Request $request, League $league, Fixture $fixture): RedirectResponse
+    public function update(Request $request, League $league, Fixture $fixture, RefereeBooking $booking): RedirectResponse
     {
         Gate::authorize('manage', $league);
 
@@ -140,13 +141,21 @@ class LeagueFixtureController extends Controller
             'round_label' => ['nullable', 'string', 'max:50'],
         ]);
 
-        $fixture->update([
+        $fixture->fill([
             'match_date' => $validated['match_date'],
             'venue' => $validated['venue'],
             'round_label' => $league->isRoundRobin() && ! empty($validated['round_label']) ? $validated['round_label'] : $fixture->round_label,
         ]);
+        $movedTimeOrPlace = $fixture->isDirty(['match_date', 'venue']);
+        $fixture->save();
 
-        return back()->with('success', $fixture->homeTeam->name . ' vs ' . $fixture->awayTeam->name . ' rescheduled.');
+        // The referee agreed to the old time and venue: release them so a new request is sent.
+        $released = $movedTimeOrPlace
+            ? $booking->releaseFixture($fixture, 'The match was moved to ' . $fixture->kickOffLabel() . ' at ' . $fixture->venue . '.')
+            : 0;
+
+        return back()->with('success', $fixture->homeTeam->name . ' vs ' . $fixture->awayTeam->name . ' rescheduled.'
+            . ($released ? ' Its referee booking was released. Send a new request for the new time.' : ''));
     }
 
     public function destroy(League $league, Fixture $fixture, StandingsService $standings): RedirectResponse

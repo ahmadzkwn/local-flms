@@ -102,9 +102,44 @@ Route::middleware('auth')->group(function () {
     });
 });
 
+use App\Http\Controllers\CreateRefereeController;
+use App\Http\Controllers\MyRefereeController;
+use App\Http\Controllers\OfficiatingRequestController;
+use App\Http\Controllers\RefereeController;
+use App\Http\Controllers\RefereeVerificationController;
+
 Route::middleware('auth')->group(function () {
-    Route::get('/home', [HomeController::class, 'index'])->name('home');
-    Route::get('/teams', [MyTeamController::class, 'index'])->name('teams.index');
+    // --------------------------------------------------------------- Referees
+    // Referee Directory + My Referee Profile tabs
     Route::get('/referees', [RefereeController::class, 'index'])->name('referees.index');
-    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+
+    // Become a Referee (one profile per user)
+    Route::get('/referees/register', [CreateRefereeController::class, 'create'])->name('referees.create');
+    Route::post('/referees', [CreateRefereeController::class, 'store'])->name('referees.store');
+
+    // My Referee Profile
+    Route::put('/referees/me', [MyRefereeController::class, 'update'])->name('referees.update');
+    Route::patch('/referees/me/availability', [MyRefereeController::class, 'toggleAvailability'])->name('referees.availability');
+    Route::delete('/referees/me', [MyRefereeController::class, 'destroy'])->name('referees.destroy');
+
+    Route::whereNumber(['referee', 'officiatingRequest'])->group(function () {
+        Route::get('/referees/{referee}', [RefereeController::class, 'show'])->name('referees.show');
+        // Private certificate file (owner + admins only)
+        Route::get('/referees/{referee}/certificate', [MyRefereeController::class, 'certificate'])->name('referees.certificate');
+
+        // Officiating requests (hiring workflow)
+        Route::post('/officiating-requests', [OfficiatingRequestController::class, 'store'])->name('officiating.store');
+        Route::patch('/officiating-requests/{officiatingRequest}/accept', [OfficiatingRequestController::class, 'accept'])->name('officiating.accept');
+        Route::patch('/officiating-requests/{officiatingRequest}/decline', [OfficiatingRequestController::class, 'decline'])->name('officiating.decline');
+        Route::patch('/officiating-requests/{officiatingRequest}/cancel', [OfficiatingRequestController::class, 'cancel'])->name('officiating.cancel');
+        Route::patch('/officiating-requests/{officiatingRequest}/withdraw', [OfficiatingRequestController::class, 'withdraw'])->name('officiating.withdraw');
+
+        // Admin: certificate approval
+        Route::middleware('admin')->prefix('admin/referee-verifications')->group(function () {
+            Route::get('/', [RefereeVerificationController::class, 'index'])->name('admin.verifications.index');
+            Route::patch('/{referee}/approve', [RefereeVerificationController::class, 'approve'])->name('admin.verifications.approve');
+            Route::patch('/{referee}/reject', [RefereeVerificationController::class, 'reject'])->name('admin.verifications.reject');
+            Route::patch('/{referee}/revoke', [RefereeVerificationController::class, 'revoke'])->name('admin.verifications.revoke');
+        });
+    });
 });

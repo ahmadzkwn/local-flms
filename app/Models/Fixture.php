@@ -39,6 +39,18 @@ class Fixture extends Model
         return $this->belongsTo(User::class, 'referee_id');
     }
 
+    public function officiatingRequests()
+    {
+        return $this->hasMany(OfficiatingRequest::class);
+    }
+
+    // The one request waiting for a referee's answer (one at a time per fixture)
+    public function pendingRefereeRequest()
+    {
+        return $this->hasOne(OfficiatingRequest::class)
+            ->where('status', OfficiatingRequest::STATUS_PENDING);
+    }
+
     public function submittedByTeam()
     {
         return $this->belongsTo(Team::class, 'submitted_by_team_id');

@@ -1145,6 +1145,7 @@
                 <p style="font-size: 12.5px; color: #6b7280; margin-top: 2px;">
                   {{ $fixture->match_date->format('D, d M Y • g:i A') }} • {{ $fixture->venue }}
                 </p>
+                @include('referees.partials.referee-chip', ['fixture' => $fixture, 'canHire' => $isManager])
               </div>
 
               @if($isManager)

@@ -90,7 +90,12 @@ class MyTeamController extends Controller
             //    Both squads are loaded for the Log Score pop-up (goalscorers).
             $approvedSquad = fn ($q) => $q->wherePivot('status', 'approved')->orderBy('full_name');
             $upcomingFixtures = (clone $baseQuery)
-                ->with(['homeTeam.players' => $approvedSquad, 'awayTeam.players' => $approvedSquad])
+                ->with([
+                    'homeTeam.players' => $approvedSquad,
+                    'awayTeam.players' => $approvedSquad,
+                    'referee.refereeProfile',
+                    'pendingRefereeRequest.referee',
+                ])
                 ->where('status', 'scheduled')
                 ->orderBy('match_date')
                 ->get();

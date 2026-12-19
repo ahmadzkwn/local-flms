@@ -33,6 +33,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
     }
 
@@ -58,5 +59,22 @@ class User extends Authenticatable
     public function refereeProfile()
     {
         return $this->hasOne(RefereeProfile::class);
+    }
+
+    // Officiating requests this user received as a referee
+    public function refereeRequests()
+    {
+        return $this->hasMany(OfficiatingRequest::class, 'referee_id');
+    }
+
+    // Officiating requests this user sent as a team manager / league admin
+    public function sentRefereeRequests()
+    {
+        return $this->hasMany(OfficiatingRequest::class, 'requested_by');
+    }
+
+    public function isAdmin(): bool
+    {
+        return (bool) $this->is_admin;
     }
 }
