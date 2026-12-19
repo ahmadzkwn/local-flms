@@ -437,6 +437,22 @@ class RefereeModuleTest extends TestCase
         $this->assertSame('cancelled', $request->fresh()->status);
     }
 
+    public function test_rescheduling_a_friendly_releases_its_referee(): void
+    {
+        $referee = $this->referee();
+        $this->sendRequest($this->homeManager, $this->friendly, $referee);
+        $request = OfficiatingRequest::firstOrFail();
+        $this->actingAs($referee)->patch(route('officiating.accept', $request));
+        $this->assertSame($referee->id, $this->friendly->fresh()->referee_id);
+
+        $this->actingAs($this->awayManager)->patch(route('friendlies.reschedule', $this->friendly), [
+            'match_date' => now()->addDays(6)->format('Y-m-d\TH:i'),
+        ])->assertSessionHas('success');
+
+        $this->assertNull($this->friendly->fresh()->referee_id);
+        $this->assertSame('cancelled', $request->fresh()->status);
+    }
+
     public function test_leaving_the_directory_is_blocked_by_upcoming_matches_and_declines_pending_requests(): void
     {
         $referee = $this->referee();

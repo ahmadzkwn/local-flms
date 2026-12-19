@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Models\Team;
 use App\Services\GoalSheet;
 use App\Services\LeagueMembership;
+use App\Services\RefereeBooking;
 use App\Services\StandingsService;
 use App\Services\TeamRecordService;
 use Illuminate\Http\RedirectResponse;
@@ -460,7 +461,7 @@ class MyTeamController extends Controller
      * Either manager proposes a new date / venue for an accepted friendly.
      * The match goes back to Fixture Proposals until the other team accepts it.
      */
-    public function rescheduleFriendly(Request $request, Fixture $fixture): RedirectResponse
+    public function rescheduleFriendly(Request $request, Fixture $fixture, RefereeBooking $booking): RedirectResponse
     {
         $myTeam = Auth::user()->managedTeams()->first();
         abort_unless($myTeam && is_null($fixture->league_id) && $fixture->involves($myTeam->id), 403);
@@ -489,8 +490,12 @@ class MyTeamController extends Controller
             'submitted_by_team_id' => $myTeam->id,
         ]);
 
+        // The referee agreed to the old date: release them (and any waiting request).
+        $released = $booking->releaseFixture($fixture, 'The friendly was moved to a new date.');
+
         return redirect()->route('teams.index', ['tab' => 'friendlies'])
-            ->with('success', 'New date sent to ' . $opponent->name . '. The match is back in Fixture Proposals until they accept it.');
+            ->with('success', 'New date sent to ' . $opponent->name . '. The match is back in Fixture Proposals until they accept it.'
+                . ($released ? ' Its referee booking was released: request a referee again once the new date is accepted.' : ''));
     }
 
     /**
