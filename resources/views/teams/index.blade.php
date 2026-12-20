@@ -1254,7 +1254,7 @@
       <div class="my-team-card">
         <div class="crest-circle lg">
           @if($myTeam->crest)
-            <img src="{{ asset('storage/' . $myTeam->crest) }}" alt="{{ $myTeam->name }}">
+            <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($myTeam->crest) }}" alt="{{ $myTeam->name }}">
           @else
             <span class="crest-placeholder-cloud"></span>
           @endif
@@ -1323,7 +1323,7 @@
           <a href="{{ route('teams.show', $otherTeam) }}" class="other-team-card">
             <div class="crest-circle">
               @if($otherTeam->crest)
-                <img src="{{ asset('storage/' . $otherTeam->crest) }}" alt="{{ $otherTeam->name }}">
+                <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($otherTeam->crest) }}" alt="{{ $otherTeam->name }}">
               @else
                 <span class="crest-placeholder-cloud"></span>
               @endif

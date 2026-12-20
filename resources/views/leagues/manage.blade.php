@@ -25,7 +25,7 @@
   $locked = $league->isLocked();
 @endphp
 <div class="lg-wrap">
-  <a href="{{ route('leagues.index') }}" class="back-link">← Back to Leagues</a>
+  @include('partials.back-button', ['href' => route('leagues.index'), 'label' => 'Back to Leagues'])
 
   @if(session('success'))
     <div class="alert alert-success">{{ session('success') }}</div>

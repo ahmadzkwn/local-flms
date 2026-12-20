@@ -298,6 +298,33 @@
       overflow-x: auto;
     }
 
+    /* Shared "Back to ..." button (partials/back-button) */
+    .xi-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px 0 14px;
+      margin-bottom: 18px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      border: 1.5px solid #c6e0b8;
+      color: #2e6417;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .xi-back-btn:hover {
+      background-color: #f0f7ec;
+      border-color: #2e6417;
+    }
+
+    .xi-back-btn .material-icons {
+      font-size: 20px;
+    }
+
     /* Responsive adjustments */
     @media (max-width: 640px) {
       .topbar {

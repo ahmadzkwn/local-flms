@@ -38,9 +38,6 @@
   .lg-pill.light { background: #f0f7ec; color: #2e6417; border: 1px solid #c6e0b8; }
   .lg-pill.light:hover { background: #e6f2df; }
 
-  .back-link { display: inline-block; color: #2e6417; font-size: 13.5px; font-weight: 600; text-decoration: none; margin-bottom: 18px; }
-  .back-link:hover { text-decoration: underline; }
-
   /* Flash alerts */
   .alert { padding: 12px 16px; border-radius: 10px; font-size: 13.5px; margin-bottom: 20px; }
   .alert-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }

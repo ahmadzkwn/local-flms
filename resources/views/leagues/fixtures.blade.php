@@ -20,7 +20,7 @@
   $hasFixtures = $fixtureCount > 0;
 @endphp
 <div class="lg-wrap">
-  <a href="{{ route('leagues.manage', $league) }}" class="back-link">← Back to Admin Console</a>
+  @include('partials.back-button', ['href' => route('leagues.manage', $league), 'label' => 'Back to Admin Console'])
 
   @if(session('success'))
     <div class="alert alert-success">{{ session('success') }}</div>

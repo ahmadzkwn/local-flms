@@ -50,15 +50,18 @@
       overflow: hidden;
     }
 
+    /* Every slide fills the same fixed frame, whatever the photo's shape (portrait photos are cropped, not stretched). */
     .slide {
       display: none;
-      height: 100%;
+      position: absolute;
+      inset: 0;
     }
 
     .slide img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 35%;
       display: block;
     }
 

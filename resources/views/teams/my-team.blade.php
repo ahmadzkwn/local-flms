@@ -12,16 +12,6 @@
     gap: 24px;
   }
 
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #2e6417;
-    text-decoration: none;
-  }
-
   .card-box {
     border: 1px solid #e5e7eb;
     border-radius: 14px;
@@ -203,10 +193,7 @@
 <div class="manage-container">
 
   <div>
-    <a href="{{ route('teams.index') }}" class="back-link">
-      <span class="material-icons" style="font-size: 18px;">arrow_back</span>
-      Back to Teams
-    </a>
+    @include('partials.back-button', ['href' => route('teams.index'), 'label' => 'Back to Teams'])
   </div>
 
   @if(session('success'))

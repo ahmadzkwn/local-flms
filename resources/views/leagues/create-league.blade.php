@@ -15,7 +15,7 @@
 
 @section('content')
 <div class="create-wrap">
-  <a href="{{ route('leagues.index') }}" class="back-link">← Back to Leagues</a>
+  @include('partials.back-button', ['href' => route('leagues.index'), 'label' => 'Back to Leagues'])
 
   <h1 class="lg-heading">Create League</h1>
 

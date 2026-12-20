@@ -180,7 +180,7 @@
     <div class="banner-left">
       <div class="crest-lg">
         @if($team->crest)
-          <img src="{{ asset('storage/' . $team->crest) }}" alt="{{ $team->name }}">
+          <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($team->crest) }}" alt="{{ $team->name }}">
         @endif
       </div>
       <div>

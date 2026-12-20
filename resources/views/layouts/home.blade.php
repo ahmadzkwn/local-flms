@@ -310,11 +310,14 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, background-color 0.2s;
+    color: inherit;
+    text-decoration: none;
   }
 
   .league-item:hover {
     border-color: #63b328;
+    background-color: #f7fbf4;
   }
 
   .league-meta h4 {
@@ -530,7 +533,7 @@
             <div class="team-identity">
               <div class="team-crest">
                 @if($myTeam->crest)
-                  <img src="{{ asset('storage/' . $myTeam->crest) }}" alt="{{ $myTeam->name }}">
+                  <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($myTeam->crest) }}" alt="{{ $myTeam->name }}">
                 @else
                   {{ $initials }}
                 @endif
@@ -607,12 +610,12 @@
       <div>
         <div class="panel-header">
           <h2><span class="material-icons">leaderboard</span> Active Leagues</h2>
-          <a href="{{ url('/leagues') }}" class="panel-link">View Standings</a>
+          <a href="{{ route('leagues.index') }}" class="panel-link">View Leagues</a>
         </div>
 
         <div class="league-list">
           @forelse($activeLeagues as $league)
-            <div class="league-item">
+            <a href="{{ route('leagues.show', $league) }}" class="league-item" aria-label="Open {{ $league->name }}">
               <div class="league-meta">
                 <h4>{{ $league->name }}</h4>
                 <p>Upcoming: {{ $league->next_fixture_text }}</p>
@@ -621,7 +624,7 @@
                 <span class="rank-tag">{{ $league->rank_label }}</span>
                 <span>{{ $league->pivot->points }} pts</span>
               </div>
-            </div>
+            </a>
           @empty
             <div class="empty-state-box">
               <span class="material-icons">emoji_events</span>

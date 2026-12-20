@@ -2,6 +2,6 @@
 <div class="lg-crest {{ $size ?? '' }}">
   <span class="cloud"></span>
   @if($league->logo)
-    <img src="{{ asset('storage/' . $league->logo) }}" alt="{{ $league->name }}">
+    <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($league->logo) }}" alt="{{ $league->name }}">
   @endif
 </div>

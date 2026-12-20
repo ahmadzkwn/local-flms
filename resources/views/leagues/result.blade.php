@@ -27,7 +27,7 @@
 
 @section('content')
 <div class="result-wrap">
-  <a href="{{ route('leagues.fixtures.index', $league) }}" class="back-link">← Back to Fixtures</a>
+  @include('partials.back-button', ['href' => route('leagues.fixtures.index', $league), 'label' => 'Back to Fixtures'])
 
   @if(session('error'))
     <div class="alert alert-error">{{ session('error') }}</div>

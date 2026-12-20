@@ -17,6 +17,11 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
+// Uploaded pictures, used only when public/storage has not been linked (see App\Support\Media).
+Route::get('/media/{path}', [\App\Http\Controllers\MediaController::class, 'show'])
+    ->where('path', '[A-Za-z0-9_\-]+/[A-Za-z0-9_.\-]+')
+    ->name('media.show');
+
 Route::get('/home', [HomeController::class, 'index'])
     ->middleware('auth')
     ->name('home');
