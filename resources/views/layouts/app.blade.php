@@ -206,6 +206,40 @@
       background-color: #fef2f2;
     }
 
+    .avatar-btn .avatar-initials {
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+
+    .profile-dropdown-header small {
+      display: block;
+      font-weight: 400;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .profile-dropdown a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      color: #374151;
+      text-decoration: none;
+    }
+
+    .profile-dropdown a:hover {
+      background-color: #f0f7ec;
+    }
+
+    .profile-dropdown form {
+      border-top: 1px solid #f3f4f6;
+      margin-top: 4px;
+      padding-top: 4px;
+    }
+
     /* Main App Body */
     .app-wrapper {
       display: flex;
@@ -385,19 +419,27 @@
       </button>
 
       <!-- User Profile Avatar -->
+      @php $me = auth()->user(); @endphp
       <div class="profile-menu">
-        <button type="button" class="avatar-btn" id="avatarToggle" aria-label="User Menu">
-          <img
-            src="{{ asset('images/avatar.jpg') }}"
-            alt="Profile"
-            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'XI') }}&background=63b328&color=ffffff&bold=true';"
-          >
+        <button type="button" class="avatar-btn" id="avatarToggle" aria-label="User menu" aria-haspopup="true" aria-expanded="false">
+          @if($me?->avatarUrl())
+            <img src="{{ $me->avatarUrl() }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'avatar-initials', textContent: '{{ $me->initials() }}'}))">
+          @else
+            <span class="avatar-initials">{{ $me?->initials() ?? 'XI' }}</span>
+          @endif
         </button>
 
         <div class="profile-dropdown" id="profileDropdown">
           <div class="profile-dropdown-header">
-            {{ auth()->user()->name ?? 'Admin XI' }}
+            {{ $me->name ?? 'XI member' }}
+            @if($me?->username)<small>{{ '@' . $me->username }}</small>@endif
           </div>
+          @if($me && Route::has('profile.me'))
+            <a href="{{ $me->profileUrl() }}"><span class="material-icons" style="font-size: 18px;">person</span> View profile</a>
+          @endif
+          @if(Route::has('settings.index'))
+            <a href="{{ route('settings.index') }}"><span class="material-icons" style="font-size: 18px;">settings</span> Settings</a>
+          @endif
           @if(Route::has('logout'))
             <form method="POST" action="{{ route('logout') }}">
               @csrf
@@ -477,11 +519,14 @@
 
     avatarToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      profileDropdown.classList.toggle('show');
+      const open = profileDropdown.classList.toggle('show');
+      avatarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
 
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+      if (profileDropdown.contains(e.target)) return;
       profileDropdown.classList.remove('show');
+      avatarToggle.setAttribute('aria-expanded', 'false');
     });
   </script>
 

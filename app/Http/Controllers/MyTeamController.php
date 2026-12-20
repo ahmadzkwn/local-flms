@@ -328,7 +328,7 @@ class MyTeamController extends Controller
         $user = Auth::user();
 
         if (!$user->player) {
-            return back()->with('error', 'Please create or link your Player card in Settings before requesting to join a team.');
+            return back()->with('error', 'Create or link your player card on your profile before requesting to join a team.');
         }
 
         $team->players()->syncWithoutDetaching([

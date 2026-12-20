@@ -347,6 +347,10 @@
         <p>Enter your credentials to access your account</p>
       </div>
 
+      @if(session('success'))
+        <p role="status" style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px;">{{ session('success') }}</p>
+      @endif
+
       <form method="POST" action="{{ route('login') }}">
         @csrf
 

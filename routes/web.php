@@ -107,6 +107,27 @@ Route::middleware('auth')->group(function () {
     });
 });
 
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SettingsController;
+
+Route::middleware('auth')->group(function () {
+    // --------------------------------------------------------------- Profiles
+    Route::get('/profile', [ProfileController::class, 'me'])->name('profile.me');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/player-card', [ProfileController::class, 'createPlayerCard'])->name('profile.player.create');
+    Route::post('/profile/player-card/link', [ProfileController::class, 'linkPlayerCard'])
+        ->middleware('throttle:player-code')
+        ->name('profile.player.link');
+    Route::get('/u/{user:username}', [ProfileController::class, 'show'])->name('profile.show');
+
+    // --------------------------------------------------------------- Settings
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::put('/settings/email', [SettingsController::class, 'updateEmail'])->name('settings.email');
+    Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
+    Route::put('/settings/privacy', [SettingsController::class, 'updatePrivacy'])->name('settings.privacy');
+    Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');
+});
+
 use App\Http\Controllers\CreateRefereeController;
 use App\Http\Controllers\MyRefereeController;
 use App\Http\Controllers\OfficiatingRequestController;

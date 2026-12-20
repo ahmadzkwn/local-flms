@@ -31,6 +31,13 @@ class AppServiceProvider extends ServiceProvider
                 ->response(fn () => back()->with('error', 'Too many join code attempts. Please wait a minute and try again.'));
         });
 
+        // Player card link codes: same limit, so codes cannot be guessed.
+        RateLimiter::for('player-code', function (Request $request) {
+            return Limit::perMinute(6)
+                ->by('player-code:' . ($request->user()?->id ?: $request->ip()))
+                ->response(fn () => back()->with('error', 'Too many link code attempts. Please wait a minute and try again.'));
+        });
+
         // Sidebar badges: officiating requests waiting for this referee, certificates waiting for an admin.
         View::composer('layouts.app', function ($view) {
             $user = auth()->user();
