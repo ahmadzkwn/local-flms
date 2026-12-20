@@ -226,7 +226,11 @@
             <tr>
               <td>{{ $player->pivot->jersey_number ?? '-' }}</td>
               <td>
-                <strong>{{ $player->full_name }}</strong>
+                @if($player->user)
+                  <a href="{{ $player->user->profileUrl() }}" style="color: inherit;"><strong>{{ $player->user->name }}</strong></a>
+                @else
+                  <strong>{{ $player->full_name }}</strong>
+                @endif
                 @if($player->pivot->role === 'captain')
                   <span style="font-size: 11px; color: #2e6417; font-weight: 700;">(C)</span>
                 @endif
@@ -235,8 +239,10 @@
               <td>
                 @if($player->isLinked())
                   <span style="font-size: 12px; color: #059669; font-weight: 600;">Linked</span>
+                @elseif($isManager)
+                  <span class="code-pill" title="Share this code so the player can link their XI account from their profile">{{ $player->link_code }}</span>
                 @else
-                  <span class="code-pill" title="Share this code so the player can link their User account">{{ $player->link_code }}</span>
+                  <span style="font-size: 12px; color: #6b7280;">Not on XI yet</span>
                 @endif
               </td>
               <td>{{ $player->pivot->goals }}G / {{ $player->pivot->assists }}A</td>

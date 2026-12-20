@@ -125,4 +125,17 @@ class TeamProfileTest extends TestCase
 
         $this->actingAs($this->visitor)->put(route('teams.update', $this->team), $this->teamSettings())->assertForbidden();
     }
+
+    public function test_link_codes_on_the_squad_page_are_for_the_manager_only(): void
+    {
+        $card = Player::create(['full_name' => 'Unlinked Player']);
+        $this->team->players()->attach($card->id, ['status' => 'approved']);
+
+        $member = User::factory()->create(['username' => 'squad_mate']);
+        $memberCard = Player::create(['user_id' => $member->id, 'full_name' => 'Squad Mate']);
+        $this->team->players()->attach($memberCard->id, ['status' => 'approved']);
+
+        $this->actingAs($this->manager)->get(route('teams.my'))->assertOk()->assertSee($card->link_code)->assertSee($member->profileUrl(), false);
+        $this->actingAs($member)->get(route('teams.my'))->assertOk()->assertDontSee($card->link_code)->assertSee('Not on XI yet');
+    }
 }

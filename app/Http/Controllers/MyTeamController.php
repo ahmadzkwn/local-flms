@@ -154,8 +154,8 @@ class MyTeamController extends Controller
         }
 
         $isManager = $team->manager_id === $user->id;
-        $approvedPlayers = $team->players()->wherePivot('status', 'approved')->get();
-        $pendingPlayers = $team->players()->wherePivot('status', 'pending')->get();
+        $approvedPlayers = $team->players()->with('user')->wherePivot('status', 'approved')->get();
+        $pendingPlayers = $team->players()->with('user')->wherePivot('status', 'pending')->get();
 
         return view('teams.my-team', compact(
             'team',
