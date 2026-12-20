@@ -756,6 +756,21 @@
     font-weight: 600;
   }
 
+  .change-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid #f3f4f6; font-size: 13px; color: #4b5563; }
+  .change-box p { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+  .change-box p .material-icons { font-size: 18px; color: #2e6417; }
+  .change-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: flex-start; }
+  .change-actions .btn-green, .delete-request summary { display: inline-flex; align-items: center; gap: 6px; }
+  .delete-request summary { list-style: none; cursor: pointer; }
+  .delete-request summary::-webkit-details-marker { display: none; }
+  .delete-request[open] summary { display: none; }
+  .delete-request form { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
+  .delete-request label { font-weight: 600; color: #374151; }
+  .delete-request input { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-family: inherit; font-size: 13px; }
+  .change-pill { font-size: 11.5px; font-weight: 700; color: #92400e; background: #fef3c7; padding: 3px 9px; border-radius: 9999px; white-space: nowrap; }
+  .change-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #2e6417; margin: 22px 0 12px; }
+  .change-title .material-icons { font-size: 20px; }
+
   .rb-outcome {
     text-align: center;
     font-size: 13px;
@@ -985,7 +1000,7 @@
 @section('content')
 @php
   $activeTab = request('tab', 'teams');
-  $friendlyActionCount = $incomingProposals->count() + $incomingVerifications->count();
+  $friendlyActionCount = $incomingProposals->count() + $incomingVerifications->count() + $incomingCorrections->count();
 @endphp
 
 <div class="teams-wrapper">
@@ -1037,11 +1052,17 @@
                 </p>
               </div>
               <span class="row-end">
+                @if($match->hasPendingCorrection())
+                  <span class="change-pill">Change requested</span>
+                @endif
                 <span class="score-pill">{{ $match->home_score }} - {{ $match->away_score }}</span>
                 <span class="view-hint">Details <span class="material-icons">chevron_right</span></span>
               </span>
             </button>
-            @include('teams.partials.result-modal', ['fixture' => $match])
+            @include('teams.partials.result-modal', ['fixture' => $match, 'canChange' => $isManager, 'myTeamId' => $myTeam->id])
+            @if($isManager && ! $match->hasPendingCorrection())
+              @include('teams.partials.log-score-modal', ['fixture' => $match, 'mode' => 'correction', 'myTeamId' => $myTeam->id])
+            @endif
           @empty
             <p style="font-size: 13.5px; color: #6b7280;">No verified friendly match results yet.</p>
           @endforelse
@@ -1233,6 +1254,28 @@
               @endforelse
             </div>
           </div>
+
+          @if($incomingCorrections->isNotEmpty() || $outgoingCorrections->isNotEmpty())
+            <h3 class="change-title"><span class="material-icons">published_with_changes</span> Change requests on verified results</h3>
+            <div class="verification-grid">
+              <div class="verify-subbox">
+                <h3>Incoming (Awaiting Your Answer)</h3>
+                @forelse($incomingCorrections as $item)
+                  @include('teams.partials.correction-row', ['item' => $item, 'incoming' => true])
+                @empty
+                  <p style="font-size: 13px; color: #6b7280;">No change requests for you.</p>
+                @endforelse
+              </div>
+              <div class="verify-subbox">
+                <h3>Outgoing (Awaiting Opponent)</h3>
+                @forelse($outgoingCorrections as $item)
+                  @include('teams.partials.correction-row', ['item' => $item, 'incoming' => false])
+                @empty
+                  <p style="font-size: 13px; color: #6b7280;">No change requests sent.</p>
+                @endforelse
+              </div>
+            </div>
+          @endif
         </section>
 
       </div>
@@ -1254,7 +1297,7 @@
       <div class="my-team-card">
         <div class="crest-circle lg">
           @if($myTeam->crest)
-            <img src="{{ asset('storage/' . $myTeam->crest) }}" alt="{{ $myTeam->name }}">
+            <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($myTeam->crest) }}" alt="{{ $myTeam->name }}">
           @else
             <span class="crest-placeholder-cloud"></span>
           @endif
@@ -1323,7 +1366,7 @@
           <a href="{{ route('teams.show', $otherTeam) }}" class="other-team-card">
             <div class="crest-circle">
               @if($otherTeam->crest)
-                <img src="{{ asset('storage/' . $otherTeam->crest) }}" alt="{{ $otherTeam->name }}">
+                <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($otherTeam->crest) }}" alt="{{ $otherTeam->name }}">
               @else
                 <span class="crest-placeholder-cloud"></span>
               @endif
@@ -1409,8 +1452,20 @@
       refresh();
     });
 
+    // "Request a change" in a result pop-up: close it and open the score form
+    document.querySelectorAll('[data-swap-modal]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        trigger.closest('dialog')?.close();
+        const next = document.getElementById(trigger.dataset.swapModal);
+        if (next && typeof next.showModal === 'function') { next.showModal(); }
+      });
+    });
+
     // A submitted score was rejected: reopen that match's Log Score pop-up with the entered values
-    @if(old('score_fixture_id'))
+    @if(old('score_modal') && preg_match('/^(score|edit-result)-modal-\d+$/', old('score_modal')))
+      const retry = document.getElementById(@json(old('score_modal')));
+      if (retry && typeof retry.showModal === 'function') { retry.showModal(); }
+    @elseif(old('score_fixture_id'))
       const retry = document.getElementById('score-modal-{{ (int) old('score_fixture_id') }}');
       if (retry && typeof retry.showModal === 'function') { retry.showModal(); }
     @endif

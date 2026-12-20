@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="rf-wrap">
-  <a href="{{ route('referees.index', ['tab' => 'profile']) }}" class="link-btn" style="display: inline-block; margin-bottom: 18px;">← Back to Referees</a>
+  @include('partials.back-button', ['href' => route('referees.index', ['tab' => 'profile']), 'label' => 'Back to Referees'])
 
   <h1 class="rf-title">Register as Referee</h1>
   <p class="muted" style="font-size: 14px; margin: -6px 0 22px; max-width: 760px; line-height: 1.6;">

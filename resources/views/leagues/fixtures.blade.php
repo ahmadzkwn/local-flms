@@ -20,7 +20,7 @@
   $hasFixtures = $fixtureCount > 0;
 @endphp
 <div class="lg-wrap">
-  <a href="{{ route('leagues.manage', $league) }}" class="back-link">← Back to Admin Console</a>
+  @include('partials.back-button', ['href' => route('leagues.manage', $league), 'label' => 'Back to Admin Console'])
 
   @if(session('success'))
     <div class="alert alert-success">{{ session('success') }}</div>
@@ -109,6 +109,12 @@
     </section>
   @endif
 
+  @if($reports->isNotEmpty())
+    <div style="margin-bottom: 24px;">
+      @include('leagues.partials.score-reports', ['league' => $league, 'reports' => $reports])
+    </div>
+  @endif
+
   @if($league->isKnockout() && $hasFixtures)
     <section class="panel" style="margin-bottom: 24px;">
       <h2><span class="material-icons">account_tree</span> Bracket</h2>
@@ -140,6 +146,10 @@
               @if($fixture->isCompleted())
                 <span class="score-pill">{{ $fixture->home_score }} - {{ $fixture->away_score }}</span>
                 <a href="{{ route('leagues.fixtures.result', [$league, $fixture]) }}" class="btn btn-light">Edit Result</a>
+              @elseif($fixture->hasScoreReport())
+                <span class="vs-pill" title="Reported score, not counted yet">{{ $fixture->home_score }} - {{ $fixture->away_score }}</span>
+                @include('leagues.partials.report-chip', ['fixture' => $fixture])
+                <a href="{{ $fixture->awaitsAdmin() ? '#score-reports' : route('leagues.fixtures.result', [$league, $fixture]) }}" class="btn btn-light">Review</a>
               @elseif($fixture->hasKickedOff())
                 <a href="{{ route('leagues.fixtures.result', [$league, $fixture]) }}" class="btn btn-green">Enter Result</a>
               @else
@@ -150,7 +160,7 @@
             </div>
 
             <details class="inline-edit">
-              <summary class="meta" style="color: #2e6417; font-weight: 600;">Reschedule{{ $league->isRoundRobin() && ! $fixture->isCompleted() ? ' / Delete' : '' }}</summary>
+              <summary class="meta" style="color: #2e6417; font-weight: 600;">Reschedule{{ $league->isRoundRobin() && $fixture->status === 'scheduled' ? ' / Delete' : '' }}</summary>
               <form method="POST" action="{{ route('leagues.fixtures.update', [$league, $fixture]) }}" class="inline-form">
                 @csrf
                 @method('PUT')
@@ -161,7 +171,7 @@
                 @endif
                 <button type="submit" class="btn btn-green">Save</button>
               </form>
-              @if($league->isRoundRobin() && ! $fixture->isCompleted())
+              @if($league->isRoundRobin() && $fixture->status === 'scheduled')
                 <form method="POST" action="{{ route('leagues.fixtures.destroy', [$league, $fixture]) }}" style="margin-top: 8px;"
                       onsubmit="return confirm('Delete this match from the schedule?');">
                   @csrf

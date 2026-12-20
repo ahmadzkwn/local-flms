@@ -50,15 +50,18 @@
       overflow: hidden;
     }
 
+    /* Every slide fills the same fixed frame, whatever the photo's shape (portrait photos are cropped, not stretched). */
     .slide {
       display: none;
-      height: 100%;
+      position: absolute;
+      inset: 0;
     }
 
     .slide img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 35%;
       display: block;
     }
 
@@ -343,6 +346,10 @@
         <h1>Login to XI</h1>
         <p>Enter your credentials to access your account</p>
       </div>
+
+      @if(session('success'))
+        <p role="status" style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px;">{{ session('success') }}</p>
+      @endif
 
       <form method="POST" action="{{ route('login') }}">
         @csrf

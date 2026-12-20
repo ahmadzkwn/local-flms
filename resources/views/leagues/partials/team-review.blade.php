@@ -4,7 +4,7 @@
     <div class="lg-crest sm" style="flex-shrink: 0;">
       <span class="cloud"></span>
       @if($team->crest)
-        <img src="{{ asset('storage/' . $team->crest) }}" alt="{{ $team->name }}">
+        <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($team->crest) }}" alt="{{ $team->name }}">
       @endif
     </div>
     <div style="min-width: 0;">

@@ -1,6 +1,8 @@
 {{--
   Pop-up with a match result and its goalscorers.
   $fixture: completed (or pending) fixture with homeTeam, awayTeam, goals.player loaded.
+  $canChange (optional): the viewer manages one of the teams, so they can ask to edit or delete it.
+  $myTeamId (optional): the viewer's team.
 --}}
 @php
   $home = $fixture->homeTeam;
@@ -47,5 +49,36 @@
         @include('teams.partials.goal-list', ['fixture' => $fixture, 'team' => $away, 'score' => $fixture->away_score])
       </div>
     </div>
+
+    @if(($canChange ?? false) && $fixture->isFriendly() && $fixture->isCompleted())
+      <div class="change-box">
+        @if($fixture->hasPendingCorrection())
+          @php $byMe = $fixture->correction_by_team_id === ($myTeamId ?? null); @endphp
+          <p>
+            <span class="material-icons">pending_actions</span>
+            {{ $byMe ? 'You asked' : $fixture->correctionByTeam?->name . ' asked' }} to
+            {{ $fixture->correction['type'] === 'delete' ? 'delete this result' : 'change it to ' . $fixture->correction['home_score'] . ' - ' . $fixture->correction['away_score'] }}.
+            {{ $byMe ? 'Waiting for the other manager.' : 'Answer it under Score Verification.' }}
+          </p>
+        @else
+          <p><span class="material-icons">info</span> Something wrong? Either manager can ask to change or delete this result. It only changes if the other manager accepts.</p>
+          <div class="change-actions">
+            <button type="button" class="btn-green" data-swap-modal="edit-result-modal-{{ $fixture->id }}">
+              <span class="material-icons" style="font-size: 16px;">edit</span> Request a change
+            </button>
+            <details class="delete-request">
+              <summary class="btn-red"><span class="material-icons" style="font-size: 16px;">delete</span> Request delete</summary>
+              <form method="POST" action="{{ route('friendlies.correction.request', $fixture) }}">
+                @csrf
+                <input type="hidden" name="type" value="delete">
+                <label for="delete-reason-{{ $fixture->id }}">Why should it be deleted? (optional)</label>
+                <input type="text" id="delete-reason-{{ $fixture->id }}" name="reason" maxlength="255" placeholder="e.g. The match was not played">
+                <button type="submit" class="btn-red">Send delete request</button>
+              </form>
+            </details>
+          </div>
+        @endif
+      </div>
+    @endif
   </div>
 </dialog>

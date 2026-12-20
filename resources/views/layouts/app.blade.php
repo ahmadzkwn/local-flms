@@ -206,6 +206,40 @@
       background-color: #fef2f2;
     }
 
+    .avatar-btn .avatar-initials {
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+
+    .profile-dropdown-header small {
+      display: block;
+      font-weight: 400;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .profile-dropdown a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      color: #374151;
+      text-decoration: none;
+    }
+
+    .profile-dropdown a:hover {
+      background-color: #f0f7ec;
+    }
+
+    .profile-dropdown form {
+      border-top: 1px solid #f3f4f6;
+      margin-top: 4px;
+      padding-top: 4px;
+    }
+
     /* Main App Body */
     .app-wrapper {
       display: flex;
@@ -298,6 +332,33 @@
       overflow-x: auto;
     }
 
+    /* Shared "Back to ..." button (partials/back-button) */
+    .xi-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px 0 14px;
+      margin-bottom: 18px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      border: 1.5px solid #c6e0b8;
+      color: #2e6417;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .xi-back-btn:hover {
+      background-color: #f0f7ec;
+      border-color: #2e6417;
+    }
+
+    .xi-back-btn .material-icons {
+      font-size: 20px;
+    }
+
     /* Responsive adjustments */
     @media (max-width: 640px) {
       .topbar {
@@ -358,19 +419,27 @@
       </button>
 
       <!-- User Profile Avatar -->
+      @php $me = auth()->user(); @endphp
       <div class="profile-menu">
-        <button type="button" class="avatar-btn" id="avatarToggle" aria-label="User Menu">
-          <img
-            src="{{ asset('images/avatar.jpg') }}"
-            alt="Profile"
-            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'XI') }}&background=63b328&color=ffffff&bold=true';"
-          >
+        <button type="button" class="avatar-btn" id="avatarToggle" aria-label="User menu" aria-haspopup="true" aria-expanded="false">
+          @if($me?->avatarUrl())
+            <img src="{{ $me->avatarUrl() }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'avatar-initials', textContent: '{{ $me->initials() }}'}))">
+          @else
+            <span class="avatar-initials">{{ $me?->initials() ?? 'XI' }}</span>
+          @endif
         </button>
 
         <div class="profile-dropdown" id="profileDropdown">
           <div class="profile-dropdown-header">
-            {{ auth()->user()->name ?? 'Admin XI' }}
+            {{ $me->name ?? 'XI member' }}
+            @if($me?->username)<small>{{ '@' . $me->username }}</small>@endif
           </div>
+          @if($me && Route::has('profile.me'))
+            <a href="{{ $me->profileUrl() }}"><span class="material-icons" style="font-size: 18px;">person</span> View profile</a>
+          @endif
+          @if(Route::has('settings.index'))
+            <a href="{{ route('settings.index') }}"><span class="material-icons" style="font-size: 18px;">settings</span> Settings</a>
+          @endif
           @if(Route::has('logout'))
             <form method="POST" action="{{ route('logout') }}">
               @csrf
@@ -403,7 +472,12 @@
 
       <a href="{{ Route::has('leagues.index') ? route('leagues.index') : url('/leagues') }}"
          class="nav-item {{ request()->routeIs('leagues.*') || request()->is('leagues*') ? 'active' : '' }}">
-        <span class="material-icons">emoji_events</span>
+        <span class="nav-icon-wrap">
+          <span class="material-icons">emoji_events</span>
+          @if(($navLeagueCount ?? 0) > 0)
+            <span class="nav-badge" aria-label="{{ $navLeagueCount }} league scores waiting for you">{{ $navLeagueCount }}</span>
+          @endif
+        </span>
         <span class="nav-label">Leagues</span>
       </a>
 
@@ -450,11 +524,14 @@
 
     avatarToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      profileDropdown.classList.toggle('show');
+      const open = profileDropdown.classList.toggle('show');
+      avatarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
 
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+      if (profileDropdown.contains(e.target)) return;
       profileDropdown.classList.remove('show');
+      avatarToggle.setAttribute('aria-expanded', 'false');
     });
   </script>
 

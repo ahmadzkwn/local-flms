@@ -7,7 +7,7 @@
 @endphp
 <span class="rf-avatar {{ $size ?? '' }}" aria-hidden="true">
   @if($user->avatar)
-    <img src="{{ asset('storage/' . $user->avatar) }}" alt="">
+    <img onerror="this.style.display='none'" src="{{ \App\Support\Media::url($user->avatar) }}" alt="">
   @else
     {{ $initials ?: '?' }}
   @endif

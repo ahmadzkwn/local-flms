@@ -12,16 +12,6 @@
     gap: 24px;
   }
 
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #2e6417;
-    text-decoration: none;
-  }
-
   .card-box {
     border: 1px solid #e5e7eb;
     border-radius: 14px;
@@ -203,10 +193,7 @@
 <div class="manage-container">
 
   <div>
-    <a href="{{ route('teams.index') }}" class="back-link">
-      <span class="material-icons" style="font-size: 18px;">arrow_back</span>
-      Back to Teams
-    </a>
+    @include('partials.back-button', ['href' => route('teams.index'), 'label' => 'Back to Teams'])
   </div>
 
   @if(session('success'))
@@ -239,7 +226,11 @@
             <tr>
               <td>{{ $player->pivot->jersey_number ?? '-' }}</td>
               <td>
-                <strong>{{ $player->full_name }}</strong>
+                @if($player->user)
+                  <a href="{{ $player->user->profileUrl() }}" style="color: inherit;"><strong>{{ $player->user->name }}</strong></a>
+                @else
+                  <strong>{{ $player->full_name }}</strong>
+                @endif
                 @if($player->pivot->role === 'captain')
                   <span style="font-size: 11px; color: #2e6417; font-weight: 700;">(C)</span>
                 @endif
@@ -248,8 +239,10 @@
               <td>
                 @if($player->isLinked())
                   <span style="font-size: 12px; color: #059669; font-weight: 600;">Linked</span>
+                @elseif($isManager)
+                  <span class="code-pill" title="Share this code so the player can link their XI account from their profile">{{ $player->link_code }}</span>
                 @else
-                  <span class="code-pill" title="Share this code so the player can link their User account">{{ $player->link_code }}</span>
+                  <span style="font-size: 12px; color: #6b7280;">Not on XI yet</span>
                 @endif
               </td>
               <td>{{ $player->pivot->goals }}G / {{ $player->pivot->assists }}A</td>
@@ -354,7 +347,7 @@
 
   <!-- 2. Edit Team Details & Delete Team -->
   @if($isManager)
-    <div class="card-box">
+    <div class="card-box" id="team-settings" style="scroll-margin-top: 90px;">
       <h2>Team Settings</h2>
       <p style="font-size: 12.5px; color: #6b7280; margin: -8px 0 16px;">
         At least one messaging contact (<strong>WhatsApp</strong> or <strong>Telegram</strong>) is required so other managers can arrange matches with you.
@@ -372,7 +365,23 @@
           </div>
           <div>
             <label style="font-size: 12.5px; font-weight: 600;">Update Crest</label>
-            <input type="file" name="crest" class="input-sm" accept="image/*">
+            <input type="file" name="crest" class="input-sm" accept="image/jpeg,image/png,image/webp">
+            @error('crest') <p class="error-text">{{ $message }}</p> @enderror
+          </div>
+          <div>
+            <label style="font-size: 12.5px; font-weight: 600;">Cover Photo (wide, up to 4 MB)</label>
+            <input type="file" name="cover_photo" class="input-sm" accept="image/jpeg,image/png,image/webp">
+            @error('cover_photo') <p class="error-text">{{ $message }}</p> @enderror
+            @if($team->cover_photo)
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #4b5563; margin-top: -4px;">
+                <input type="checkbox" name="remove_cover" value="1"> Remove current cover photo
+              </label>
+            @endif
+          </div>
+          <div>
+            <label style="font-size: 12.5px; font-weight: 600;">Home Ground</label>
+            <input type="text" name="home_venue" value="{{ old('home_venue', $team->home_venue) }}" class="input-sm" maxlength="150" placeholder="e.g. Padang Astaka Gombak">
+            @error('home_venue') <p class="error-text">{{ $message }}</p> @enderror
           </div>
           <div>
             <label style="font-size: 12.5px; font-weight: 600;">District *</label>
@@ -406,9 +415,19 @@
           </div>
         </div>
 
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 6px 0 16px;">
+        <div>
+          <label style="font-size: 12.5px; font-weight: 600;">About the Team (shown on the team profile)</label>
+          <textarea name="about" class="input-sm" rows="3" maxlength="500" style="resize: vertical; font-family: inherit;" placeholder="Who you are, where you play, what level you play at">{{ old('about', $team->about) }}</textarea>
+          @error('about') <p class="error-text">{{ $message }}</p> @enderror
+        </div>
+
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 6px 0 8px;">
           <input type="checkbox" name="open_for_friendlies" value="1" {{ $team->open_for_friendlies ? 'checked' : '' }}>
           Open for friendly matches
+        </label>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 0 0 16px;">
+          <input type="checkbox" name="whatsapp_visible" value="1" {{ old('name') !== null ? (old('whatsapp_visible') ? 'checked' : '') : ($team->whatsapp_visible ? 'checked' : '') }}>
+          Show "Chat on WhatsApp" on the team profile
         </label>
 
         <button type="submit" class="btn-green">Save Changes</button>

@@ -12,7 +12,7 @@
 @endphp
 
 <div class="rf-wrap" style="max-width: 900px;">
-  <a href="{{ route('referees.index') }}" class="link-btn" style="display: inline-block; margin-bottom: 18px;">← Referee Directory</a>
+  @include('partials.back-button', ['href' => route('referees.index'), 'label' => 'Back to Referees'])
 
   @if(session('success'))
     <div class="alert alert-success">{{ session('success') }}</div>
