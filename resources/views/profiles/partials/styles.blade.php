@@ -19,7 +19,7 @@
   .pf-icon-btn.on-cover { position: absolute; top: 16px; right: 16px; background: #ffffff; color: #2e6417; z-index: 1; }
   .pf-icon-btn .material-icons { font-size: 22px; }
 
-  .pf-head { padding: 0 28px 24px; position: relative; }
+  .pf-head { padding: 0 28px 24px; position: relative; display: flow-root; }
   .pf-head > .pf-icon-btn { position: absolute; top: 14px; right: 18px; }
   .pf-avatar { width: 152px; height: 152px; border-radius: 50%; margin-top: -90px; border: 4px solid #ffffff; box-sizing: border-box; position: relative; overflow: hidden;
     background: #468329; color: #ffffff; font-size: 52px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
@@ -130,8 +130,8 @@
   .pf-mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .pf-view { min-height: 32px; padding: 0 14px; border-radius: 9999px; border: 1.5px solid #4b5563; color: #374151; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; }
 
-  .pf-squad { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px 24px 20px; }
-  .pf-squad-item { flex: 1 1 150px; min-width: 0; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 12px; text-align: center; text-decoration: none; color: #111827;
+  .pf-squad { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 16px 24px 20px; }
+  .pf-squad-item { min-width: 0; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 12px; text-align: center; text-decoration: none; color: #111827;
     display: flex; flex-direction: column; align-items: center; gap: 6px; }
   a.pf-squad-item:hover { border-color: #63b328; }
   .pf-squad-item .pf-mini { width: 56px; height: 56px; flex-basis: 56px; font-size: 17px; }

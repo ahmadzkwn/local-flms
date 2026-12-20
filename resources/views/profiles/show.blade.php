@@ -257,7 +257,7 @@
           @php $allTeams = $playerTeams->concat($managedTeam && ! $playerTeams->contains('id', $managedTeam->id) ? [$managedTeam] : []); @endphp
           @forelse($allTeams as $team)
             <a href="{{ route('teams.show', $team) }}" class="pf-person">
-              <span class="pf-mini crest">@if($team->crest)<img src="{{ $team->crestUrl() }}" alt="" onerror="this.remove()">@endif</span>
+              <span class="pf-mini" style="border-radius: 12px; {{ $team->crest ? 'background: #ffffff; box-shadow: 0 0 0 1px #e5e7eb;' : '' }}">{{ $team->crest ? '' : $team->initials() }}@if($team->crest)<img src="{{ $team->crestUrl() }}" alt="" style="object-fit: contain;" onerror="this.remove()">@endif</span>
               <span class="who">
                 <strong>{{ $team->name }}</strong>
                 <small>{{ $team->id === $managedTeam?->id ? 'Manager' : ($team->pivot?->role === 'captain' ? 'Captain' : 'Player') }} · {{ $team->district }}, {{ $team->state }}</small>
