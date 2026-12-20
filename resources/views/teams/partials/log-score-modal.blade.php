@@ -1,24 +1,41 @@
 {{--
-  Log Score pop-up for a friendly: final score + goalscorers for both teams (no minutes).
-  $fixture: scheduled fixture with homeTeam.players and awayTeam.players (approved squad) loaded.
+  Score pop-up for a friendly: final score + goalscorers for both teams (no minutes).
+  $fixture: fixture with homeTeam.players and awayTeam.players (approved squad) loaded.
+  $mode: "log" (default) logs the score of a played match; "correction" asks the other
+         manager to change a verified result (needs goals loaded, starts from the result).
 --}}
 @php
-  // Refill the form only if the last (failed) submission was for this match.
-  $isRetry = (int) old('score_fixture_id') === $fixture->id;
-  $val = fn (string $key) => $isRetry ? old($key) : null;
+  $mode = $mode ?? 'log';
+  $isCorrection = $mode === 'correction';
+  $modalId = ($isCorrection ? 'edit-result-modal-' : 'score-modal-') . $fixture->id;
+
+  // Refill the form only if the last (failed) submission was for this pop-up.
+  $isRetry = old('score_modal') ? old('score_modal') === $modalId : (! $isCorrection && (int) old('score_fixture_id') === $fixture->id);
+  $current = $isCorrection ? [
+      'home_score' => $fixture->home_score,
+      'away_score' => $fixture->away_score,
+      'home_own_goals' => $fixture->goals->where('team_id', $fixture->home_team_id)->where('is_own_goal', true)->sum('goals') ?: null,
+      'away_own_goals' => $fixture->goals->where('team_id', $fixture->away_team_id)->where('is_own_goal', true)->sum('goals') ?: null,
+  ] + $fixture->goals->where('is_own_goal', false)->whereNotNull('player_id')
+      ->mapWithKeys(fn ($g) => [($g->team_id === $fixture->home_team_id ? 'home' : 'away') . '_goals.' . $g->player_id => $g->goals])->all() : [];
+  $val = fn (string $key) => $isRetry ? old($key) : ($current[$key] ?? null);
   $sides = [
       ['side' => 'home', 'team' => $fixture->homeTeam, 'label' => 'Home'],
       ['side' => 'away', 'team' => $fixture->awayTeam, 'label' => 'Away'],
   ];
 @endphp
 
-<dialog class="xi-modal wide" id="score-modal-{{ $fixture->id }}" aria-labelledby="score-title-{{ $fixture->id }}">
-  <form method="POST" action="{{ route('fixtures.score.submit', $fixture) }}" class="score-form" novalidate>
+<dialog class="xi-modal wide" id="{{ $modalId }}" aria-labelledby="{{ $modalId }}-title">
+  <form method="POST" action="{{ $isCorrection ? route('friendlies.correction.request', $fixture) : route('fixtures.score.submit', $fixture) }}" class="score-form" novalidate>
     @csrf
     <input type="hidden" name="score_fixture_id" value="{{ $fixture->id }}">
+    <input type="hidden" name="score_modal" value="{{ $modalId }}">
+    @if($isCorrection)
+      <input type="hidden" name="type" value="edit">
+    @endif
 
     <div class="modal-head">
-      <h3 id="score-title-{{ $fixture->id }}"><span class="material-icons">scoreboard</span> Log Score</h3>
+      <h3 id="{{ $modalId }}-title"><span class="material-icons">{{ $isCorrection ? 'edit' : 'scoreboard' }}</span> {{ $isCorrection ? 'Request a Change' : 'Log Score' }}</h3>
       <button type="button" class="modal-close" data-close-modal aria-label="Close">
         <span class="material-icons">close</span>
       </button>
@@ -32,6 +49,9 @@
       @endif
 
       <p class="modal-meta">Friendly • {{ $fixture->kickOffLabel() }} • {{ $fixture->venue }}</p>
+      @if($isCorrection)
+        <p class="modal-hint" style="margin-bottom: 12px;">Change the score or scorers below. {{ $fixture->home_team_id === ($myTeamId ?? null) ? $fixture->awayTeam->name : $fixture->homeTeam->name }} has to accept the change before the result is updated.</p>
+      @endif
 
       <div class="score-board">
         <div class="sb-team">{{ $fixture->homeTeam->name }}<span>Home</span></div>
@@ -89,7 +109,7 @@
       <button type="button" class="btn-cancel" data-close-modal>Cancel</button>
       <button type="submit" class="btn-submit-score">
         <span class="material-icons">send</span>
-        Send for Verification
+        {{ $isCorrection ? 'Send Change Request' : 'Send for Verification' }}
       </button>
     </div>
   </form>

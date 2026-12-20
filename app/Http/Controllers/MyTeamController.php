@@ -57,6 +57,8 @@ class MyTeamController extends Controller
         $upcomingFixtures = collect();
         $incomingVerifications = collect();
         $outgoingVerifications = collect();
+        $incomingCorrections = collect();
+        $outgoingCorrections = collect();
 
         if ($myTeam) {
             $baseQuery = Fixture::with(['homeTeam', 'awayTeam'])
@@ -66,12 +68,18 @@ class MyTeamController extends Controller
                       ->orWhere('away_team_id', $myTeam->id);
                 });
 
-            // 1. Results (Verified completed matches) + goalscorers for the result pop-up
+            // 1. Results (Verified completed matches) + goalscorers for the result pop-up.
+            //    Squads are loaded for the "Request a change" pop-up.
+            $approvedSquad = fn ($q) => $q->wherePivot('status', 'approved')->orderBy('full_name');
             $results = (clone $baseQuery)
-                ->with('goals.player')
+                ->with(['goals.player', 'correctionByTeam', 'homeTeam.players' => $approvedSquad, 'awayTeam.players' => $approvedSquad])
                 ->where('status', 'completed')
                 ->orderByDesc('match_date')
                 ->get();
+
+            // 1B. Change requests on verified results (edit / delete needs both managers)
+            $incomingCorrections = $results->filter(fn ($f) => $f->hasPendingCorrection() && $f->correction_by_team_id !== $myTeam->id)->values();
+            $outgoingCorrections = $results->filter(fn ($f) => $f->hasPendingCorrection() && $f->correction_by_team_id === $myTeam->id)->values();
 
             // 2A. Fixture Proposals - Incoming (Opponent proposed a friendly, waiting for our answer)
             $incomingProposals = (clone $baseQuery)
@@ -89,7 +97,6 @@ class MyTeamController extends Controller
 
             // 3. Upcoming Fixtures (Accepted matches awaiting play / score entry)
             //    Both squads are loaded for the Log Score pop-up (goalscorers).
-            $approvedSquad = fn ($q) => $q->wherePivot('status', 'approved')->orderBy('full_name');
             $upcomingFixtures = (clone $baseQuery)
                 ->with([
                     'homeTeam.players' => $approvedSquad,
@@ -127,7 +134,9 @@ class MyTeamController extends Controller
             'outgoingProposals',
             'upcomingFixtures',
             'incomingVerifications',
-            'outgoingVerifications'
+            'outgoingVerifications',
+            'incomingCorrections',
+            'outgoingCorrections'
         ));
     }
 

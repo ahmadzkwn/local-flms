@@ -62,6 +62,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/friendlies/{fixture}/decline', [MyTeamController::class, 'declineProposal'])->name('friendlies.decline');
     Route::delete('/friendlies/{fixture}/cancel', [MyTeamController::class, 'cancelProposal'])->name('friendlies.cancel');
 
+    // Verified friendly results: edit or delete only when both managers agree
+    Route::post('/friendlies/{fixture}/correction', [\App\Http\Controllers\FriendlyResultController::class, 'request'])->name('friendlies.correction.request');
+    Route::patch('/friendlies/{fixture}/correction/accept', [\App\Http\Controllers\FriendlyResultController::class, 'accept'])->name('friendlies.correction.accept');
+    Route::patch('/friendlies/{fixture}/correction/decline', [\App\Http\Controllers\FriendlyResultController::class, 'decline'])->name('friendlies.correction.decline');
+    Route::delete('/friendlies/{fixture}/correction', [\App\Http\Controllers\FriendlyResultController::class, 'cancel'])->name('friendlies.correction.cancel');
+
     // Mutual Score Verification
     Route::post('/fixtures/{fixture}/score',[MyTeamController::class, 'submitScore'])->name('fixtures.score.submit');
     Route::patch('/fixtures/{fixture}/confirm', [MyTeamController::class, 'confirmScore'])->name('fixtures.score.confirm');
