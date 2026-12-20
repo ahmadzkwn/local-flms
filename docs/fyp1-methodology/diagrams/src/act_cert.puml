@@ -1,0 +1,27 @@
+@startuml act_cert
+!include activity_common.iuml
+|#FFFFFF|Referee|
+start
+:Register referee profile\n(FAM class, coverage area, fee);
+:Upload FAM certificate\n(if Class 3 or above);
+|#F7F7F7|System|
+if (Certificate uploaded?) then (no)
+  :List as "Uncertified"\n(status: none);
+else (yes)
+  :Mark profile as\npending review;
+  |#FFFFFF|System Administrator|
+  :Review certificate;
+  if (Certificate valid?) then (yes)
+    |System|
+    :Set status: verified\n("Verified Official" badge);
+  else (no)
+    |System Administrator|
+    :Enter rejection reason;
+    |System|
+    :Set status: rejected\n(referee may re-upload);
+  endif
+endif
+|System|
+:Show profile in\nreferee directory;
+stop
+@enduml

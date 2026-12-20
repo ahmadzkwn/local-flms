@@ -1,0 +1,216 @@
+@startuml erd
+!include common.iuml
+hide circle
+hide empty members
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 90
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6417
+  HeaderBackgroundColor #2E6417
+  FontColor #FFFFFF
+  AttributeFontColor #111111
+  AttributeFontSize 11
+  FontStyle bold
+}
+
+entity "USERS" as users {
+  * **id** : BIGINT <<PK>>
+  --
+  * name : VARCHAR(255)
+  * username : VARCHAR(255) <<UQ>>
+  * email : VARCHAR(255) <<UQ>>
+  * password : VARCHAR(255)
+  avatar : VARCHAR(255)
+  cover_photo : VARCHAR(255)
+  bio : TEXT
+  district : VARCHAR(255)
+  state : VARCHAR(255)
+  whatsapp_number : VARCHAR(255)
+  whatsapp_visible : BOOLEAN
+  instagram_handle : VARCHAR(255)
+  show_location : BOOLEAN
+  discoverable : BOOLEAN
+  is_admin : BOOLEAN
+}
+
+entity "PLAYERS" as players {
+  * **id** : BIGINT <<PK>>
+  --
+  user_id : BIGINT <<FK, UQ>>
+  * full_name : VARCHAR(255)
+  photo : VARCHAR(255)
+  preferred_position : VARCHAR(255)
+  dominant_foot : ENUM
+  age : TINYINT
+  * link_code : VARCHAR(8) <<UQ>>
+}
+
+entity "TEAMS" as teams {
+  * **id** : BIGINT <<PK>>
+  --
+  * manager_id : BIGINT <<FK>>
+  * name : VARCHAR(255) <<UQ>>
+  crest : VARCHAR(255)
+  cover_photo : VARCHAR(255)
+  about : TEXT
+  home_venue : VARCHAR(255)
+  * district : VARCHAR(255)
+  * state : VARCHAR(255)
+  kit_colors : VARCHAR(255)
+  whatsapp_number : VARCHAR(255)
+  whatsapp_visible : BOOLEAN
+  telegram_handle : VARCHAR(255)
+  instagram_handle : VARCHAR(255)
+  open_for_friendlies : BOOLEAN
+  preferred_days : VARCHAR(255)
+  wins : INT
+  draws : INT
+  losses : INT
+}
+
+entity "PLAYER_TEAM" as player_team {
+  * **id** : BIGINT <<PK>>
+  --
+  * team_id : BIGINT <<FK>>
+  * player_id : BIGINT <<FK>>
+  role : ENUM(player, captain)
+  jersey_number : TINYINT
+  position : VARCHAR(255)
+  status : ENUM(pending, approved, rejected)
+  appearances : INT
+  goals : INT
+  assists : INT
+  yellow_cards : INT
+  red_cards : INT
+}
+
+entity "LEAGUES" as leagues {
+  * **id** : BIGINT <<PK>>
+  --
+  * admin_id : BIGINT <<FK>>
+  * name : VARCHAR(255)
+  logo : VARCHAR(255)
+  format : ENUM(round_robin, knockout)
+  max_teams : SMALLINT
+  * venue : VARCHAR(255)
+  * district : VARCHAR(255)
+  * state : VARCHAR(255)
+  registration_fee : DECIMAL(8,2)
+  registration_rules : TEXT
+  points_win : TINYINT
+  points_draw : TINYINT
+  points_loss : TINYINT
+  legs : TINYINT
+  * join_code : VARCHAR(10) <<UQ>>
+  is_public : BOOLEAN
+  status : ENUM(open, ongoing, completed)
+  start_date : DATE
+  fixtures_generated_at : TIMESTAMP
+}
+
+entity "LEAGUE_TEAM" as league_team {
+  * **id** : BIGINT <<PK>>
+  --
+  * league_id : BIGINT <<FK>>
+  * team_id : BIGINT <<FK>>
+  status : VARCHAR(20)
+  queue_position : INT
+  source : VARCHAR(10)
+  draw_slot : SMALLINT
+  played : SMALLINT
+  won : SMALLINT
+  drawn : SMALLINT
+  lost : SMALLINT
+  goals_for : SMALLINT
+  goals_against : SMALLINT
+  points : INT
+}
+
+entity "FIXTURES" as fixtures {
+  * **id** : BIGINT <<PK>>
+  --
+  league_id : BIGINT <<FK>>
+  * home_team_id : BIGINT <<FK>>
+  * away_team_id : BIGINT <<FK>>
+  referee_id : BIGINT <<FK>>
+  winner_team_id : BIGINT <<FK>>
+  submitted_by_team_id : BIGINT <<FK>>
+  correction_by_team_id : BIGINT <<FK>>
+  round : SMALLINT
+  round_label : VARCHAR(50)
+  bracket_slot : SMALLINT
+  * match_date : DATETIME
+  * venue : VARCHAR(255)
+  home_score : TINYINT
+  away_score : TINYINT
+  status : VARCHAR(30)
+  dispute_reason : VARCHAR(255)
+  correction : JSON
+}
+
+entity "FIXTURE_GOALS" as fixture_goals {
+  * **id** : BIGINT <<PK>>
+  --
+  * fixture_id : BIGINT <<FK>>
+  * team_id : BIGINT <<FK>>
+  player_id : BIGINT <<FK>>
+  is_own_goal : BOOLEAN
+  goals : TINYINT
+}
+
+entity "REFEREE_PROFILES" as referee_profiles {
+  * **id** : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK, UQ>>
+  * fam_class : VARCHAR(20)
+  certificate_path : VARCHAR(255)
+  verification_status : VARCHAR(20)
+  rejection_reason : VARCHAR(255)
+  verified_at : TIMESTAMP
+  verified_by : BIGINT <<FK>>
+  * coverage_district : VARCHAR(255)
+  * coverage_state : VARCHAR(255)
+  match_fee : DECIMAL(8,2)
+  telegram_handle : VARCHAR(60)
+  is_available : BOOLEAN
+}
+
+entity "OFFICIATING_REQUESTS" as officiating_requests {
+  * **id** : BIGINT <<PK>>
+  --
+  * fixture_id : BIGINT <<FK>>
+  * referee_id : BIGINT <<FK>>
+  * requested_by : BIGINT <<FK>>
+  status : VARCHAR(20)
+  message : VARCHAR(500)
+  * requester_whatsapp : VARCHAR(25)
+  closed_reason : VARCHAR(255)
+  responded_at : TIMESTAMP
+}
+
+' ---------------- relationships ----------------
+users |o--o| players : "linked to"
+users ||--o| teams : "manages"
+users ||--o{ leagues : "organises"
+users ||--o| referee_profiles : "registers as"
+users |o..o{ referee_profiles : "verifies (admin)"
+
+players ||--o{ player_team : "belongs to"
+teams ||--o{ player_team : "has squad"
+
+leagues ||--o{ league_team : "admits"
+teams ||--o{ league_team : "enters"
+
+leagues |o---o{ fixtures : "schedules"
+teams ||---o{ fixtures : "home / away"
+users |o--o{ fixtures : "officiates"
+
+fixtures ||--o{ fixture_goals : "records"
+teams ||--o{ fixture_goals : "credited"
+players |o--o{ fixture_goals : "scores"
+
+fixtures ||--o{ officiating_requests : "needs"
+users ||--o{ officiating_requests : "sends / receives"
+@enduml

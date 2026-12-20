@@ -1,0 +1,38 @@
+@startuml act_league_join
+!include activity_common.iuml
+|#FFFFFF|Team Manager|
+start
+:Open league page;
+if (League is private?) then (yes)
+  :Enter 10-character\ninvite code;
+else (no, public)
+  :Click "Request to join";
+endif
+|#F7F7F7|System|
+if (Joining with invite code?) then (yes)
+  if (Code valid?) then (no)
+    :Show "invalid code" error;
+    stop
+  else (yes)
+  endif
+  if (Free slot?) then (yes)
+    :Add team (approved);
+  else (no)
+    :Add team to priority waitlist\n(queue position);
+  endif
+else (no)
+  :Save request (pending);
+endif
+|#FFFFFF|League Organiser|
+:Review pending requests\nand waitlist;
+:Approve (if a slot is free)\nor reject each team;
+|System|
+:Update registration status;
+note right: When an approved team withdraws\nor is removed, the next waitlisted\nteam is promoted automatically
+|League Organiser|
+:Close registration and\ngenerate fixtures;
+|System|
+:Lock team list\n(status = ongoing);
+:Create round-robin or\nknockout fixtures;
+stop
+@enduml

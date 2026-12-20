@@ -1,0 +1,40 @@
+@startuml act_league_score
+!include activity_common.iuml
+|#FFFFFF|Reporting Team Manager|
+start
+:After kick-off, log score\nand goalscorers;
+|#F7F7F7|System|
+if (Knockout match and\nscore level?) then (yes)
+  :Ask which team advances\n(extra time / penalties);
+else (no)
+endif
+:Save report\n(status = pending_confirmation);
+|#FFFFFF|Opponent Team Manager|
+if (Score correct?) then (confirm)
+  |System|
+  :Set status =\npending_approval;
+else (dispute)
+  |Opponent Team Manager|
+  :Enter dispute reason;
+  |System|
+  :Set status = disputed;
+endif
+|#FFFFFF|League Organiser|
+:Review score report\n(and dispute reason);
+if (Decision?) then (approve)
+  |System|
+  :Set status = completed;
+  :Recalculate standings\n(P, W, D, L, GF, GA, Pts);
+  if (Knockout league?) then (yes)
+    :Advance winner to\nnext round;
+  else (no)
+  endif
+  :Update team records and\nplayer goal tallies;
+  stop
+else (reject)
+  |System|
+  :Clear score\n(status = scheduled);
+  note right: Teams log the score again,\nor the organiser enters it
+  stop
+endif
+@enduml

@@ -1,0 +1,48 @@
+Figure 3.1: Three-tier system architecture of XI
+Figure 3.2: Use case diagram of XI
+Figure 3.3: Activity diagram: arranging a friendly match and verifying its score
+Figure 3.4: Activity diagram: league registration and fixture generation
+Figure 3.5: Activity diagram: three-way verification of a league score
+Figure 3.6: Activity diagram: sending and answering an officiating request
+Figure 3.7: Activity diagram: verifying a referee certificate
+Figure 3.8: Context diagram (Level 0 DFD) of XI
+Figure 3.9: Level 1 DFD of XI
+Figure 3.10: Entity-relationship diagram of the XI database
+Figure 3.11: Login page
+Figure 3.12: Registration page
+Figure 3.13: Home dashboard
+Figure 3.14: User profile with player card
+Figure 3.15: Account and privacy settings
+Figure 3.16: Create team form
+Figure 3.17: Teams page with team discovery
+Figure 3.18: Squad roster and join requests
+Figure 3.19: Public team profile
+Figure 3.20: Propose a friendly dialog
+Figure 3.21: Friendly matches tab
+Figure 3.22: Leagues page
+Figure 3.23: Create league form
+Figure 3.24: League page with standings
+Figure 3.25: Knockout bracket of a cup competition
+Figure 3.26: League admin console
+Figure 3.27: Fixtures and results management
+Figure 3.28: Referee directory
+Figure 3.29: Referee public profile
+Figure 3.30: Officiating request dialog
+Figure 3.31: Register as referee form
+Figure 3.32: Referee's own profile page
+Figure 3.33: Administrator certificate verification queue
+
+Table 3.1: Actors of XI
+Table 3.2: Processes of the Level 1 DFD
+Table 3.3: Data stores of the Level 1 DFD and their database tables
+Table 3.4: users table
+Table 3.5: players table
+Table 3.6: teams table
+Table 3.7: player_team table (squad membership)
+Table 3.8: leagues table
+Table 3.9: league_team table (registration and standings)
+Table 3.10: fixtures table
+Table 3.11: fixture_goals table
+Table 3.12: referee_profiles table
+Table 3.13: officiating_requests table
+Table 3.14: Proposed sprint plan

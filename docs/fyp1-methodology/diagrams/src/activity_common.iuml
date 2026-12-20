@@ -1,0 +1,20 @@
+!include common.iuml
+skinparam dpi 220
+skinparam activity {
+  BackgroundColor #F3F8EF
+  BorderColor #2E6417
+  FontSize 12
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #2E6417
+  DiamondFontSize 11
+  StartColor #2E6417
+  EndColor #2E6417
+}
+skinparam swimlane {
+  BorderColor #2E6417
+  TitleFontColor #2E6417
+  TitleFontStyle bold
+  TitleFontSize 13
+  Width 230
+}
+skinparam ArrowFontSize 11

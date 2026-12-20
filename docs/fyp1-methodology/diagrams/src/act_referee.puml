@@ -1,0 +1,40 @@
+@startuml act_referee
+!include activity_common.iuml
+|#FFFFFF|Team Manager /\nLeague Organiser|
+start
+:Search referee directory\n(state, district, minimum class);
+:Choose scheduled fixture\nand referee;
+:Send officiating request\n(message, WhatsApp number);
+|#F7F7F7|System|
+if (Referee available, not linked to\neither team and not booked\nwithin 2 hours of kick-off?) then (no)
+  :Show reason request\ncannot be sent;
+  stop
+else (yes)
+  :Save request\n(status = pending);
+endif
+|#FFFFFF|Referee|
+:Review incoming request;
+if (Accept?) then (decline)
+  |System|
+  :Set status = declined;
+  stop
+else (accept)
+  |System|
+  if (Match not kicked off and\nreferee still free?) then (no)
+    :Show booking conflict;
+    stop
+  else (yes)
+    :Assign referee to fixture\n(status = accepted);
+  endif
+endif
+|Referee|
+:Contact requester\nvia WhatsApp link;
+if (Still able to officiate?) then (yes)
+  :Officiate the match;
+else (no)
+  :Withdraw before kick-off;
+  |System|
+  :Clear fixture referee\n(request = withdrawn);
+endif
+stop
+@enduml

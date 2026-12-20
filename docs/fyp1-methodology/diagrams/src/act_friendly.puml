@@ -1,0 +1,38 @@
+@startuml act_friendly
+!include activity_common.iuml
+|#FFFFFF|Proposing Team Manager|
+start
+:Find opponent via\nBrowse Teams (district / state);
+:Propose friendly\n(date, time, venue);
+|#F7F7F7|System|
+if (Kick-off in the future and\nno pending proposal\nbetween the two teams?) then (no)
+  :Show error message;
+  stop
+else (yes)
+  :Save fixture\n(status = requested);
+endif
+|#FFFFFF|Opponent Team Manager|
+:Review incoming proposal;
+if (Accept?) then (decline)
+  |System|
+  :Set status = declined;
+  stop
+else (accept)
+  |System|
+  :Set status = scheduled\n(Upcoming Fixtures);
+endif
+repeat
+  |Proposing Team Manager|
+  :After kick-off, log score\nand goalscorers;
+  |System|
+  :Validate scorers against squads;
+  :Set status =\npending_confirmation;
+  |Opponent Team Manager|
+  :Check submitted score;
+repeat while (Score correct?) is (dispute\n(score cleared))
+->confirm;
+|System|
+:Set status = completed;
+:Recalculate both teams' W-D-L\nand players' goal tallies;
+stop
+@enduml
