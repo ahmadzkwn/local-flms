@@ -25,9 +25,21 @@
   </style>
 @endpush
 
+@php
+  // "admin": league admin enters or corrects the result (counts at once).
+  // "report": a team manager logs the score for the other team and the admin to check.
+  $mode = $mode ?? 'admin';
+  $isReport = $mode === 'report';
+  $opponent = $isReport ? ($fixture->home_team_id === $reporter->id ? $fixture->awayTeam : $fixture->homeTeam) : null;
+@endphp
+
 @section('content')
 <div class="result-wrap">
-  @include('partials.back-button', ['href' => route('leagues.fixtures.index', $league), 'label' => 'Back to Fixtures'])
+  @if($isReport)
+    @include('partials.back-button', ['href' => route('leagues.show', $league), 'label' => 'Back to League'])
+  @else
+    @include('partials.back-button', ['href' => route('leagues.fixtures.index', $league), 'label' => 'Back to Fixtures'])
+  @endif
 
   @if(session('error'))
     <div class="alert alert-error">{{ session('error') }}</div>
@@ -36,14 +48,35 @@
     <div class="alert alert-error"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
   @endif
 
-  <h1 class="lg-heading" style="font-size: 28px; margin-bottom: 6px;">{{ $fixture->isCompleted() ? 'Edit Result' : 'Enter Result' }}</h1>
-  <p class="meta" style="margin-bottom: 22px;">
+  <h1 class="lg-heading" style="font-size: 28px; margin-bottom: 6px;">{{ $isReport ? 'Log Score' : ($fixture->isCompleted() ? 'Edit Result' : 'Enter Result') }}</h1>
+  <p class="meta" style="margin-bottom: 18px;">
     {{ $league->name }} • {{ $fixture->round_label }} • {{ $fixture->match_date->format('D, d M Y • g:i A') }} • {{ $fixture->venue }}
   </p>
 
-  <form method="POST" action="{{ route('leagues.fixtures.result.save', [$league, $fixture]) }}" id="resultForm">
+  @if($isReport)
+    <div class="alert" style="background: #f0f7ec; color: #1d440c; border: 1px solid #c6e0b8; margin-bottom: 22px;">
+      <strong>How league scores are checked:</strong> you send the score, {{ $opponent->name }} confirms or disputes it,
+      then the league admin approves it. The {{ $league->isKnockout() ? 'bracket' : 'standings' }} only change after approval.
+    </div>
+  @elseif($fixture->hasScoreReport())
+    <div class="alert" style="background: {{ $fixture->status === 'disputed' ? '#fef2f2' : '#fffbeb' }}; color: {{ $fixture->status === 'disputed' ? '#991b1b' : '#92400e' }}; border: 1px solid {{ $fixture->status === 'disputed' ? '#fecaca' : '#fde68a' }}; margin-bottom: 22px;">
+      <strong>{{ $fixture->submittedByTeam?->name ?? 'A team' }} reported {{ $fixture->home_score }} - {{ $fixture->away_score }}.</strong>
+      @if($fixture->status === 'disputed')
+        The other team disputed it: “{{ $fixture->dispute_reason }}”.
+      @elseif($fixture->status === 'pending_approval')
+        Both teams agree.
+      @else
+        The other team has not answered yet.
+      @endif
+      The form below starts from the reported score. Saving it records the result straight away.
+    </div>
+  @endif
+
+  <form method="POST" action="{{ $isReport ? route('leagues.report.store', [$league, $fixture]) : route('leagues.fixtures.result.save', [$league, $fixture]) }}" id="resultForm">
     @csrf
-    @method('PUT')
+    @unless($isReport)
+      @method('PUT')
+    @endunless
 
     <section class="panel" style="margin-bottom: 22px;">
       <h2><span class="material-icons">scoreboard</span> Final Score</h2>
@@ -109,12 +142,16 @@
     </section>
 
     <button type="submit" class="lg-pill" style="width: 100%; justify-content: center; padding: 13px;">
-      <span class="material-icons">check_circle</span>
-      Save Result & Update {{ $league->isKnockout() ? 'Bracket' : 'Standings' }}
+      <span class="material-icons">{{ $isReport ? 'send' : 'check_circle' }}</span>
+      @if($isReport)
+        Send Score to {{ $opponent->name }}
+      @else
+        Save Result & Update {{ $league->isKnockout() ? 'Bracket' : 'Standings' }}
+      @endif
     </button>
   </form>
 
-  @if($fixture->isCompleted())
+  @if(! $isReport && $fixture->isCompleted())
     <form method="POST" action="{{ route('leagues.fixtures.result.clear', [$league, $fixture]) }}" style="margin-top: 14px;"
           onsubmit="return confirm('Clear this result? The match goes back to scheduled and the table is recalculated.');">
       @csrf

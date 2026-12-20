@@ -472,7 +472,12 @@
 
       <a href="{{ Route::has('leagues.index') ? route('leagues.index') : url('/leagues') }}"
          class="nav-item {{ request()->routeIs('leagues.*') || request()->is('leagues*') ? 'active' : '' }}">
-        <span class="material-icons">emoji_events</span>
+        <span class="nav-icon-wrap">
+          <span class="material-icons">emoji_events</span>
+          @if(($navLeagueCount ?? 0) > 0)
+            <span class="nav-badge" aria-label="{{ $navLeagueCount }} league scores waiting for you">{{ $navLeagueCount }}</span>
+          @endif
+        </span>
         <span class="nav-label">Leagues</span>
       </a>
 

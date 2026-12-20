@@ -30,6 +30,7 @@ use App\Http\Controllers\CreateLeagueController;
 use App\Http\Controllers\CreateTeamController;
 use App\Http\Controllers\LeagueController;
 use App\Http\Controllers\LeagueFixtureController;
+use App\Http\Controllers\LeagueScoreController;
 use App\Http\Controllers\MyLeagueController;
 use App\Http\Controllers\MyTeamController;
 
@@ -103,6 +104,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/leagues/{league}/fixtures/{fixture}/result', [LeagueFixtureController::class, 'editResult'])->name('leagues.fixtures.result');
             Route::put('/leagues/{league}/fixtures/{fixture}/result', [LeagueFixtureController::class, 'saveResult'])->name('leagues.fixtures.result.save');
             Route::delete('/leagues/{league}/fixtures/{fixture}/result', [LeagueFixtureController::class, 'clearResult'])->name('leagues.fixtures.result.clear');
+
+            // Three-way score check: a team logs it, the other team confirms or disputes, the admin approves
+            Route::get('/leagues/{league}/fixtures/{fixture}/report', [LeagueScoreController::class, 'create'])->name('leagues.report.create');
+            Route::post('/leagues/{league}/fixtures/{fixture}/report', [LeagueScoreController::class, 'store'])->name('leagues.report.store');
+            Route::patch('/leagues/{league}/fixtures/{fixture}/report/confirm', [LeagueScoreController::class, 'confirm'])->name('leagues.report.confirm');
+            Route::patch('/leagues/{league}/fixtures/{fixture}/report/dispute', [LeagueScoreController::class, 'dispute'])->name('leagues.report.dispute');
+            Route::patch('/leagues/{league}/fixtures/{fixture}/report/approve', [LeagueScoreController::class, 'approve'])->name('leagues.report.approve');
+            Route::patch('/leagues/{league}/fixtures/{fixture}/report/reject', [LeagueScoreController::class, 'reject'])->name('leagues.report.reject');
         });
     });
 });

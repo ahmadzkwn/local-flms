@@ -17,6 +17,12 @@
     .scorer-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #f3f4f6; font-size: 13.5px; }
     .scorer-row:last-child { border-bottom: none; }
     .status-note { font-size: 12.5px; color: #374151; text-align: right; }
+    .dispute-box summary { list-style: none; }
+    .dispute-box summary::-webkit-details-marker { display: none; }
+    .dispute-box[open] summary { display: none; }
+    .dispute-box textarea { width: 100%; min-height: 70px; resize: vertical; }
+    .result-tools { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+    .result-tools .btn { padding: 5px 10px; font-size: 12px; }
     @media (max-width: 640px) {
       .league-banner { padding: 18px; }
       .banner-left { flex-direction: column; align-items: flex-start; gap: 12px; }
@@ -60,6 +66,11 @@
       @if($isAdmin)
         <a href="{{ route('leagues.manage', $league) }}" class="lg-pill"><span class="material-icons">tune</span> Manage League</a>
         <a href="{{ route('leagues.fixtures.index', $league) }}" class="lg-pill light"><span class="material-icons">event</span> Fixtures & Results</a>
+        @if($reports->isNotEmpty())
+          <a href="#score-reports" class="badge amber" style="font-size: 12.5px; padding: 5px 12px; text-decoration: none;">
+            <span class="material-icons" style="font-size: 16px;">fact_check</span> {{ $reports->count() }} {{ Str::plural('result', $reports->count()) }} waiting for approval
+          </a>
+        @endif
       @endif
 
       @if($myEntry)
@@ -106,6 +117,82 @@
   <div class="two-col">
     {{-- Left: table/bracket + fixtures --}}
     <div class="stack">
+      @if($reports->isNotEmpty())
+        @include('leagues.partials.score-reports', ['league' => $league, 'reports' => $reports])
+      @endif
+
+      @if($myChecks->isNotEmpty())
+        <section class="panel" id="my-scores" style="border-color: #c6e0b8;">
+          <h2><span class="material-icons">scoreboard</span> {{ $managedTeam->name }}: match scores</h2>
+          <p class="panel-sub">League scores are checked three ways: one team logs the score, the other team confirms it, then the league admin approves it.</p>
+          <div class="stack" style="gap: 10px;">
+            @foreach($myChecks as $fixture)
+              @php
+                $opponent = $fixture->home_team_id === $managedTeam->id ? $fixture->awayTeam : $fixture->homeTeam;
+                $mine = $fixture->submitted_by_team_id === $managedTeam->id;
+                $scorers = $fixture->goals->whereNotNull('player_id');
+              @endphp
+              <div class="row" style="align-items: flex-start;">
+                <div style="min-width: 0; flex: 1 1 260px;">
+                  <div class="row-title">
+                    {{ $fixture->homeTeam->name }}
+                    @if($fixture->hasScoreReport())
+                      <span class="vs-pill" style="margin: 0 4px;">{{ $fixture->home_score }} - {{ $fixture->away_score }}</span>
+                    @else
+                      vs
+                    @endif
+                    {{ $fixture->awayTeam->name }}
+                  </div>
+                  <p class="meta">{{ $fixture->round_label }} • {{ $fixture->match_date->format('D, d M Y • g:i A') }}</p>
+                  @if($fixture->hasScoreReport() && $fixture->home_score === $fixture->away_score && $fixture->winner_team_id)
+                    <p class="meta">{{ $fixture->winner_team_id === $fixture->home_team_id ? $fixture->homeTeam->name : $fixture->awayTeam->name }} went through (extra time / penalties)</p>
+                  @endif
+                  @if($fixture->hasScoreReport() && $scorers->isNotEmpty())
+                    <p class="scorers">⚽ {{ $scorers->map(fn ($g) => $g->player->full_name . ($g->goals > 1 ? ' (' . $g->goals . ')' : ''))->join(', ') }}</p>
+                  @endif
+                  @if($fixture->hasScoreReport())
+                    <div style="margin-top: 6px;">@include('leagues.partials.report-chip', ['fixture' => $fixture, 'viewerTeamId' => $managedTeam?->id])</div>
+                  @endif
+                  @if($fixture->status === 'disputed' && $fixture->dispute_reason)
+                    <p style="font-size: 13px; color: #991b1b; margin-top: 6px;">“{{ $fixture->dispute_reason }}”</p>
+                  @endif
+                </div>
+
+                <div class="row-actions" style="flex-direction: column; align-items: stretch;">
+                  @if($fixture->status === 'scheduled')
+                    <a href="{{ route('leagues.report.create', [$league, $fixture]) }}" class="btn btn-green"><span class="material-icons">edit_note</span> Log score</a>
+                  @elseif($fixture->status === 'pending_confirmation' && ! $mine)
+                    <form method="POST" action="{{ route('leagues.report.confirm', [$league, $fixture]) }}">
+                      @csrf @method('PATCH')
+                      <button type="submit" class="btn btn-green btn-block"><span class="material-icons">check</span> Confirm score</button>
+                    </form>
+                    <details class="dispute-box" @if($errors->has('dispute_reason') && old('dispute_fixture') == $fixture->id) open @endif>
+                      <summary class="btn btn-red" style="width: 100%;"><span class="material-icons">report</span> Dispute</summary>
+                      <form method="POST" action="{{ route('leagues.report.dispute', [$league, $fixture]) }}" style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="dispute_fixture" value="{{ $fixture->id }}">
+                        <label for="dispute_{{ $fixture->id }}" class="meta" style="font-weight: 600; color: #374151;">What is wrong with this score?</label>
+                        <textarea id="dispute_{{ $fixture->id }}" name="dispute_reason" class="input" maxlength="255" required placeholder="e.g. It finished 2-2, not 3-2">{{ old('dispute_fixture') == $fixture->id ? old('dispute_reason') : '' }}</textarea>
+                        @if($errors->has('dispute_reason') && old('dispute_fixture') == $fixture->id)
+                          <span class="error-text">{{ $errors->first('dispute_reason') }}</span>
+                        @endif
+                        <button type="submit" class="btn btn-red">Send dispute to admin</button>
+                      </form>
+                    </details>
+                  @elseif($fixture->status === 'pending_confirmation')
+                    <span class="meta" style="max-width: 200px;">Sent. {{ $opponent->name }} confirms or disputes it next.</span>
+                  @elseif($fixture->status === 'pending_approval')
+                    <span class="meta" style="max-width: 200px;">Both teams agree. The league admin approves it next.</span>
+                  @else
+                    <span class="meta" style="max-width: 200px;">The league admin will decide the result.</span>
+                  @endif
+                </div>
+              </div>
+            @endforeach
+          </div>
+        </section>
+      @endif
+
       <section class="panel">
         @if($league->isKnockout())
           <h2><span class="material-icons">account_tree</span> Knockout Bracket</h2>
@@ -141,6 +228,22 @@
                   @if($fixture->home_score === $fixture->away_score && $fixture->winnerTeam)
                     <p class="meta" style="margin-top: 4px;">{{ $fixture->winnerTeam->name }} won on pens</p>
                   @endif
+                  @if($isAdmin)
+                    <div class="result-tools">
+                      <a href="{{ route('leagues.fixtures.result', [$league, $fixture]) }}" class="btn btn-light" aria-label="Edit result of {{ $fixture->homeTeam->name }} vs {{ $fixture->awayTeam->name }}"><span class="material-icons">edit</span> Edit</a>
+                      <form method="POST" action="{{ route('leagues.fixtures.result.clear', [$league, $fixture]) }}"
+                            onsubmit="return confirm('Delete this result? The match goes back to scheduled and the {{ $league->isKnockout() ? 'bracket' : 'table' }} is recalculated.');">
+                        @csrf @method('DELETE')
+                        <input type="hidden" name="return" value="league">
+                        <button type="submit" class="btn btn-red" aria-label="Delete result of {{ $fixture->homeTeam->name }} vs {{ $fixture->awayTeam->name }}"><span class="material-icons">delete</span> Delete</button>
+                      </form>
+                    </div>
+                  @endif
+                </div>
+              @elseif($fixture->hasScoreReport())
+                <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+                  <span class="vs-pill" title="Reported score, not counted yet">{{ $fixture->home_score }} - {{ $fixture->away_score }}</span>
+                  @include('leagues.partials.report-chip', ['fixture' => $fixture, 'viewerTeamId' => $managedTeam?->id])
                 </div>
               @else
                 <span class="vs-pill">{{ $fixture->match_date->format('g:i A') }}</span>

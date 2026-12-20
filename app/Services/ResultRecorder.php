@@ -67,6 +67,7 @@ class ResultRecorder
                 'away_score' => $awayScore,
                 'winner_team_id' => $winnerTeamId,
                 'status' => 'completed',
+                'dispute_reason' => null,
             ]);
 
             $this->goalSheet->replace($fixture, $homeScorers, $homeOwnGoals, $awayScorers, $awayOwnGoals);
@@ -93,6 +94,8 @@ class ResultRecorder
                 'away_score' => null,
                 'winner_team_id' => null,
                 'status' => 'scheduled',
+                'submitted_by_team_id' => null,
+                'dispute_reason' => null,
             ]);
 
             $this->afterChange($fixture, $oldPairs);

@@ -36,8 +36,8 @@ class KnockoutProgression
                 $awayId = $this->feederWinner($fixtures, $byeTeams, $round - 1, $slot * 2 + 1);
                 $existing = $fixtures->get("{$round}-{$slot}");
 
-                if ($existing?->isCompleted()) {
-                    continue; // Already played: never rewritten (changes are blocked by assertCanChange)
+                if ($existing?->isCompleted() || $existing?->hasScoreReport()) {
+                    continue; // Played (or a score was logged): never rewritten (changes are blocked by assertCanChange)
                 }
 
                 if ($homeId && $awayId) {
@@ -83,6 +83,10 @@ class KnockoutProgression
 
         if ($next?->isCompleted() && $fixture->winnerId() !== $newWinnerId) {
             throw new LeagueActionException('The ' . $next->round_label . ' that follows this match has already been played. Clear that result first before changing who advanced here.');
+        }
+
+        if ($next?->hasScoreReport() && $fixture->winnerId() !== $newWinnerId) {
+            throw new LeagueActionException('A score has already been logged for the ' . $next->round_label . ' that follows this match. Reject that score report first before changing who advanced here.');
         }
     }
 

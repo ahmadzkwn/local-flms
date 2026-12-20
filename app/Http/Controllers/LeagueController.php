@@ -88,7 +88,7 @@ class LeagueController extends Controller
         $league->load('admin')->loadCount(['teams as approved_teams_count' => fn ($q) => $q->where('league_team.status', 'approved')]);
 
         $fixtures = $league->fixtures()
-            ->with(['homeTeam', 'awayTeam', 'winnerTeam', 'goals.player'])
+            ->with(['homeTeam', 'awayTeam', 'winnerTeam', 'submittedByTeam', 'goals.player'])
             ->orderBy('round')->orderBy('match_date')->orderBy('id')
             ->get();
 
@@ -99,10 +99,19 @@ class LeagueController extends Controller
 
         $managedTeam = $user->managedTeams()->first();
         $myEntry = $managedTeam ? $league->teams()->where('teams.id', $managedTeam->id)->first()?->pivot : null;
+        $isAdmin = $league->isAdministeredBy($user);
+
+        // My team's matches that need a score, or whose score is being checked
+        $myChecks = $managedTeam
+            ? $fixtures->filter(fn ($f) => $f->involves($managedTeam->id)
+                && (($f->status === 'scheduled' && $f->hasKickedOff()) || $f->hasScoreReport()))->values()
+            : collect();
 
         return view('leagues.show', [
             'league' => $league,
-            'isAdmin' => $league->isAdministeredBy($user),
+            'isAdmin' => $isAdmin,
+            'reports' => $isAdmin ? $fixtures->filter->awaitsAdmin()->sortBy('match_date')->values() : collect(),
+            'myChecks' => $myChecks,
             'rounds' => $fixtures->groupBy(fn ($f) => $f->round_label ?: 'Fixtures'),
             'table' => $table,
             'bracket' => $bracket,
@@ -177,6 +186,7 @@ class LeagueController extends Controller
             ->selectRaw('sum(fixture_goals.goals) as total_goals')
             ->join('fixtures', 'fixtures.id', '=', 'fixture_goals.fixture_id')
             ->where('fixtures.league_id', $league->id)
+            ->where('fixtures.status', 'completed') // goals in unapproved score reports do not count
             ->whereNotNull('fixture_goals.player_id')
             ->where('fixture_goals.is_own_goal', false)
             ->groupBy('fixture_goals.player_id', 'fixture_goals.team_id')

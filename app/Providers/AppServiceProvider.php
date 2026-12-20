@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Fixture;
 use App\Models\RefereeProfile;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -46,6 +48,25 @@ class AppServiceProvider extends ServiceProvider
             $view->with('navVerificationCount', $user?->isAdmin()
                 ? RefereeProfile::where('verification_status', RefereeProfile::STATUS_PENDING)->count()
                 : 0);
+
+            // League scores waiting for me: to approve (league admin) or to confirm (other team's manager)
+            $view->with('navLeagueCount', $user ? $this->leagueScoresWaitingFor($user) : 0);
         });
+    }
+
+    private function leagueScoresWaitingFor(User $user): int
+    {
+        $toApprove = Fixture::whereIn('league_id', $user->administeredLeagues()->select('id'))
+            ->whereIn('status', [Fixture::STATUS_PENDING_APPROVAL, Fixture::STATUS_DISPUTED])
+            ->count();
+
+        $teamIds = $user->managedTeams()->pluck('id');
+        $toConfirm = $teamIds->isEmpty() ? 0 : Fixture::whereNotNull('league_id')
+            ->where('status', Fixture::STATUS_PENDING_CONFIRMATION)
+            ->where(fn ($q) => $q->whereIn('home_team_id', $teamIds)->orWhereIn('away_team_id', $teamIds))
+            ->whereNotIn('submitted_by_team_id', $teamIds)
+            ->count();
+
+        return $toApprove + $toConfirm;
     }
 }

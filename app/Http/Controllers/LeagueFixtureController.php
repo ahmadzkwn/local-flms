@@ -27,7 +27,7 @@ class LeagueFixtureController extends Controller
         Gate::authorize('manage', $league);
 
         $fixtures = $league->fixtures()
-            ->with(['homeTeam', 'awayTeam', 'winnerTeam', 'referee.refereeProfile', 'pendingRefereeRequest.referee'])
+            ->with(['homeTeam', 'awayTeam', 'winnerTeam', 'submittedByTeam', 'goals.player', 'referee.refereeProfile', 'pendingRefereeRequest.referee'])
             ->orderBy('round')->orderBy('match_date')->orderBy('id')
             ->get();
 
@@ -50,6 +50,8 @@ class LeagueFixtureController extends Controller
             'byes' => $byes,
             'bracket' => $league->isKnockout() ? $progression->bracket($league) : [],
             'nextRound' => (int) $fixtures->max('round') + 1,
+            // Step 3 of the three-way score check: both teams agreed, or one disputed
+            'reports' => $fixtures->filter->awaitsAdmin()->sortBy('match_date')->values(),
         ]);
     }
 
@@ -170,6 +172,10 @@ class LeagueFixtureController extends Controller
             throw new LeagueActionException('This match already has a result. Clear the result first, then delete it.');
         }
 
+        if ($fixture->hasScoreReport()) {
+            throw new LeagueActionException('A team has logged a score for this match. Approve or reject it first, then delete the match.');
+        }
+
         $fixture->delete();
         $standings->refreshStatus($league);
 
@@ -185,7 +191,7 @@ class LeagueFixtureController extends Controller
                 ->with('error', 'This match has not kicked off yet (' . $fixture->kickOffLabel() . '). You can enter the result after kick-off.');
         }
 
-        $fixture->load(['homeTeam', 'awayTeam', 'goals']);
+        $fixture->load(['homeTeam', 'awayTeam', 'goals', 'submittedByTeam']);
 
         $squad = fn ($team) => $team->players()->wherePivot('status', 'approved')->orderBy('full_name')->get();
 
@@ -231,12 +237,14 @@ class LeagueFixtureController extends Controller
             ->with('success', 'Result saved: ' . $fixture->homeTeam->name . ' ' . $validated['home_score'] . ' - ' . $validated['away_score'] . ' ' . $fixture->awayTeam->name . '. Standings updated.');
     }
 
-    public function clearResult(League $league, Fixture $fixture, ResultRecorder $recorder): RedirectResponse
+    public function clearResult(Request $request, League $league, Fixture $fixture, ResultRecorder $recorder): RedirectResponse
     {
         Gate::authorize('manage', $league);
         $recorder->clear($fixture);
 
-        return redirect()->route('leagues.fixtures.index', $league)
-            ->with('success', 'Result cleared. The match is back to scheduled.');
+        // "Delete result" on the league page goes back there
+        return redirect()->route($request->input('return') === 'league' ? 'leagues.show' : 'leagues.fixtures.index', $league)
+            ->with('success', 'Result deleted: ' . $fixture->homeTeam->name . ' vs ' . $fixture->awayTeam->name . ' is back to scheduled and the '
+                . ($league->isKnockout() ? 'bracket' : 'table') . ' was recalculated.');
     }
 }
