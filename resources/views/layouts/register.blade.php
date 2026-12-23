@@ -277,28 +277,28 @@
     <!-- Left Side: Slideshow -->
     <div class="slideshow-container">
       <div class="slide fade">
-        <img src="{{ asset('images/slideshow/slideshow1.jpg') }}" alt="Slide 1">
+        <img src="{{ asset('images/slideshow/slideshow1.jpg') }}" alt="Two players chasing the ball during a match, with the referee behind them">
         <div class="slide-overlay">
-          <div class="caption">Manage Your Amateur Squad</div>
+          <div class="caption">Challenge Local Teams to Friendlies</div>
         </div>
       </div>
 
       <div class="slide fade">
-        <img src="{{ asset('images/slideshow/slideshow2.jpg') }}" alt="Slide 2">
+        <img src="{{ asset('images/slideshow/slideshow2.jpg') }}" alt="A squad in matching blue kit at a training session">
+        <div class="slide-overlay">
+          <div class="caption">Build and Manage Your Squad</div>
+        </div>
+      </div>
+
+      <div class="slide fade">
+        <img src="{{ asset('images/slideshow/slideshow3.jpg') }}" alt="A team celebrating as they lift a trophy">
         <div class="slide-overlay">
           <div class="caption">Compete in Local Leagues</div>
         </div>
       </div>
 
       <div class="slide fade">
-        <img src="{{ asset('images/slideshow/slideshow3.jpg') }}" alt="Slide 3">
-        <div class="slide-overlay">
-          <div class="caption">Schedule Verified Friendlies</div>
-        </div>
-      </div>
-
-      <div class="slide fade">
-        <img src="{{ asset('images/slideshow/slideshow4.jpg') }}" alt="Slide 4">
+        <img src="{{ asset('images/slideshow/slideshow4.jpg') }}" alt="Three match officials standing with the two team captains">
         <div class="slide-overlay">
           <div class="caption">Book Verified Referees</div>
         </div>
